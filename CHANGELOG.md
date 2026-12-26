@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- `fzf-saklasak`: `Alt+B` backs up the history as `NAME_DATE`, as in
+  `rofi-saklasak`. A config that sets all of `Keys`, as `--print-config`
+  prints it, keeps working: keys it lacks, such as this one, keep their
+  defaults.
+
 ### Fixed
 - `rofi-saklasak`: without rofi installed, it never opened a menu and
   kept running, retrying rofi many times a second until killed. It now

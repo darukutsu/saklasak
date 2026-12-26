@@ -33,12 +33,20 @@ declare -A Keys=(
 	[diff]=alt-i       [archive]=alt-s    [qr]=alt-q        [save]=alt-o
 	[favourites]=alt-v [histories]=alt-h  [toggle]=alt-p    [clear]=alt-c
 	[go_default]=alt-1 [go_archive]=alt-2 [full_text]=ctrl-s [preview]=ctrl-/
-	[add]=alt-enter    [help]=f1
+	[add]=alt-enter    [backup]=alt-B     [help]=f1
 )
 
 Config=${XDG_CONFIG_HOME:-$HOME/.config}/saklasak/fzf.conf
+# A config that sets all of Keys, as --print-config prints it, lacks the keys
+# of actions added since: they keep their defaults.
+declare -A Default_Keys
+for key in "${!Keys[@]}"; do Default_Keys[$key]=${Keys[$key]}; done
 # shellcheck source=/dev/null
 [[ -f $Config ]] && . "$Config"
+for key in "${!Default_Keys[@]}"; do
+	[[ ${Keys[$key]+set} ]] || Keys[$key]=${Default_Keys[$key]}
+done
+unset key
 
 State=${FZF_SAKLASAK_STATE:-}
 
@@ -388,6 +396,18 @@ toggle_capture() {
 	fi
 }
 
+# Copy the history to NAME_DATE. A backup of a backup gets a new date
+# instead of a second one. NAME is cut to 44 characters, leaving room for
+# _DATE (20) within saklasak's 64-character limit on history names.
+backup_history() {
+	local base date
+	base=$(saklasak get-history) || return
+	[[ $base =~ ^(.+)_[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}$ ]] && base=${BASH_REMATCH[1]}
+	base=${base:0:44}
+	printf -v date '%(%Y-%m-%d_%H-%M-%S)T' -1
+	try_saklasak backup-history "${base}_$date" && say "Backed up to ${base}_$date"
+}
+
 clear_history() {
 	local h
 	h=$(saklasak get-history)
@@ -494,7 +514,7 @@ help_text() {
 		  Tab, Shift+Tab    Mark entries (delete, fav, join and diff use marks)
 	EOF
 	for key in add edit delete fav join diff archive qr save favourites histories \
-		go_default go_archive toggle clear full_text preview; do
+		go_default go_archive toggle clear backup full_text preview; do
 		printf '  %-17s %s\n' "${Keys[$key]}" "$(describe "$key")"
 	done
 	printf '\nSettings: %s\n' "$Config"
@@ -517,6 +537,7 @@ describe() {
 		go_archive) printf '%s\n' 'Switch to the archive' ;;
 		toggle)     printf '%s\n' 'Pause or resume capture' ;;
 		clear)      printf '%s\n' 'Clear the history (favourites are kept)' ;;
+		backup)     printf '%s\n' 'Back up the history as NAME_DATE' ;;
 		full_text)  printf '%s\n' 'Search the full text instead of the previews, or back' ;;
 		preview)    printf '%s\n' 'Show or hide the preview' ;;
 	esac
@@ -551,6 +572,7 @@ internal() {
 		_go)              go_to_history "$@" ;;
 		_toggle)          toggle_capture ;;
 		_clear)           clear_history ;;
+		_backup)          backup_history ;;
 		_full_text)       toggle_full_text ;;
 		_help)            help_text | page ;;
 	esac
@@ -625,6 +647,7 @@ main() {
 		--bind "${Keys[go_archive]}:execute-silent($me _go archive)+$refresh"
 		--bind "${Keys[toggle]}:execute-silent($me _toggle)+$refresh"
 		--bind "${Keys[clear]}:execute($me _clear)+$refresh"
+		--bind "${Keys[backup]}:execute-silent($me _backup)+$refresh"
 		--bind "${Keys[full_text]}:transform($me _full_text)+$refresh"
 		--bind "${Keys[preview]}:toggle-preview"
 		--bind "${Keys[help]}:execute($me _help)"
