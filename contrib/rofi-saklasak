@@ -275,7 +275,7 @@ primary_line() {
 	text=${text#"${text%%[![:space:]]*}"} # leading blanks
 	[[ $text ]] || return
 	text=${text//[[:space:]]/ }           # all on one line
-	printf -v text '%.*s' "$Primary_Length" "$text"
+	text=${text:0:Primary_Length}         # characters, where printf counts bytes
 	printf '<span color="%s"> primary: %s</span>' "$Primary_Color" "$(escape_markup "$text")"
 }
 

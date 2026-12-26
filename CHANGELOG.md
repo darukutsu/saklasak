@@ -18,6 +18,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   after `cargo install` when a key binding starts without
   `~/.cargo/bin`, they opened an empty menu. They now say "saklasak is
   not on PATH", `rofi-saklasak` in a rofi message box.
+- `rofi-saklasak`: the primary selection line was cut after
+  `Primary_Length` (90) bytes, not characters, often in the middle of a
+  character such as `ü` or an emoji, so rofi showed a broken line or
+  none. It is now cut after that many characters.
 
 ## [v0.7.1] - 2026-12-25
 
