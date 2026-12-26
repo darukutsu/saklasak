@@ -598,9 +598,13 @@ impl Store {
         let s = self.settings()?;
         let hash = content_hash(clip, s.ignore_trailing);
         let seq = self.next_seq(h.id)?;
+        // INDEXED BY: SQLite would otherwise walk entries_order for the
+        // ORDER BY and check every row's hash, so a copy matching nothing
+        // would visit the whole history.
         let existing: Option<(i64, Option<String>)> = tx
             .query_row(
-                "SELECT id, path FROM entries WHERE history_id = ?1 AND hash = ?2
+                "SELECT id, path FROM entries INDEXED BY entries_hash
+                 WHERE history_id = ?1 AND hash = ?2
                  ORDER BY seq DESC LIMIT 1",
                 params![h.id, hash],
                 |r| Ok((r.get(0)?, r.get(1)?)),
@@ -1042,9 +1046,11 @@ impl Store {
         // Read under the write lock: see add.
         let s = self.settings()?;
         let hash = content_hash(clip, s.ignore_trailing);
+        // INDEXED BY: see add.
         let other: Option<(i64, Option<String>)> = tx
             .query_row(
-                "SELECT id, path FROM entries WHERE history_id = ?1 AND hash = ?2 AND id != ?3
+                "SELECT id, path FROM entries INDEXED BY entries_hash
+                 WHERE history_id = ?1 AND hash = ?2 AND id != ?3
                  ORDER BY seq DESC LIMIT 1",
                 params![h.id, hash, id],
                 |r| Ok((r.get(0)?, r.get(1)?)),
@@ -1127,9 +1133,11 @@ impl Store {
         let hash: Vec<u8> =
             tx.query_row("SELECT hash FROM entries WHERE id = ?1", [id], |r| r.get(0))?;
         let seq = self.next_seq(dest.id)?;
+        // INDEXED BY: see add.
         let existing: Option<i64> = tx
             .query_row(
-                "SELECT id FROM entries WHERE history_id = ?1 AND hash = ?2
+                "SELECT id FROM entries INDEXED BY entries_hash
+                 WHERE history_id = ?1 AND hash = ?2
                  ORDER BY seq DESC LIMIT 1",
                 params![dest.id, hash],
                 |r| r.get(0),
