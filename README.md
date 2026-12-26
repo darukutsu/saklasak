@@ -135,7 +135,7 @@ to print it, or `saklasak settings` to list them all.
 
 | Setting           | Default | Meaning |
 |-------------------|---------|---------|
-| `history-limit`   | 500     | Ordinary entries kept per history; favourites are exempt |
+| `history-limit`   | 500     | Ordinary entries kept per history, applied when one is added or the limit changes; favourites are exempt |
 | `preview-length`  | 160     | Characters of text shown in listings, or `off` |
 | `images-support`  | on      | Capture and accept images |
 | `ignore-trailing` | off     | Strip trailing whitespace from new text and ignore it when checking for duplicates. `replace` keeps text exactly as given |
