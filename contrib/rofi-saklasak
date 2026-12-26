@@ -541,7 +541,7 @@ toggle_capture() {
 # _DATE (20) within saklasak's 64-character limit on history names.
 backup_history() {
 	local base=$History date
-	[[ ${base#*_} =~ ^[1-9].*-[0-9]+$ ]] && base=${base%%_*}
+	[[ $base =~ ^(.+)_[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}$ ]] && base=${BASH_REMATCH[1]}
 	base=${base:0:44}
 	printf -v date '%(%Y-%m-%d_%H-%M-%S)T' -1
 	try_saklasak backup-history "${base}_$date" && Status="Backed up to ${base}_$date"

@@ -22,6 +22,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `Primary_Length` (90) bytes, not characters, often in the middle of a
   character such as `ü` or an emoji, so rofi showed a broken line or
   none. It is now cut after that many characters.
+- `rofi-saklasak`: backing up a history such as `work_2026-01` named the
+  backup `work_DATE`, dropping `_2026-01`, and backing up a backup of a
+  name with an underscore, such as `team_notes_DATE`, added a second
+  date. Only the date that backups add is now replaced.
 
 ## [v0.7.1] - 2026-12-25
 
