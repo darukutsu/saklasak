@@ -49,8 +49,16 @@ declare -A Keys=(
 )
 
 Config=${XDG_CONFIG_HOME:-$HOME/.config}/saklasak/rofi.conf
+# A config that sets all of Keys, as --print-config prints it, lacks the keys
+# of actions added since: they keep their defaults.
+declare -A Default_Keys
+for key in "${!Keys[@]}"; do Default_Keys[$key]=${Keys[$key]}; done
 # shellcheck source=/dev/null
 [[ -f $Config ]] && . "$Config"
+for key in "${!Default_Keys[@]}"; do
+	[[ ${Keys[$key]+set} ]] || Keys[$key]=${Default_Keys[$key]}
+done
+unset key
 (( ${#Diff[@]} )) || Diff=("${Editor[@]}" -d)
 
 Script=${0##*/}

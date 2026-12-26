@@ -7,9 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - `fzf-saklasak`: `Alt+B` backs up the history as `NAME_DATE`, as in
-  `rofi-saklasak`. A config that sets all of `Keys`, as `--print-config`
-  prints it, keeps working: keys it lacks, such as this one, keep their
-  defaults.
+  `rofi-saklasak`.
+- Both frontends give keys missing from a config their defaults, so a
+  config that sets all of `Keys`, as `--print-config` prints it, gets the
+  keys of actions added later, such as this one.
 
 ### Fixed
 - `rofi-saklasak`: without rofi installed, it never opened a menu and
