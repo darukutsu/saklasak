@@ -677,8 +677,9 @@ menu_history() {
 	fi
 	(( code >= 10 )) || return # Escape
 
-	State=history
 	action=$(action_for "$code" "${History_Actions[@]}")
+	[[ $action ]] || return # not one of the keys: as Escape
+	State=history
 	if ! history_action "$action" && (( ${#Picked[@]} )); then
 		entry_action "$action"
 	fi
@@ -699,7 +700,7 @@ history_rows() {
 }
 
 menu_histories() {
-	local rows=() names=() counts=() labels=() current active=0 i output code index name
+	local rows=() names=() counts=() labels=() current active=0 i output code index name action
 
 	# Exact names with their entry counts, and the rows shown: the active
 	# history is marked " *". The mark is not part of the name, which may
@@ -739,10 +740,12 @@ menu_histories() {
 		return
 	fi
 	(( code >= 10 )) || return # Escape: back to the history
+	action=$(action_for "$code" "${Histories_Actions[@]}")
+	[[ $action ]] || return # not one of the keys: as Escape
 
 	State=histories
 	(( index >= 0 )) && Histories_Row=$index # to reopen the menu there
-	case $(action_for "$code" "${Histories_Actions[@]}") in
+	case $action in
 		delete)    delete_history "$name" ;;
 		edit)      rename_history "$name" ;;
 		histories) State=history ;;
@@ -804,6 +807,21 @@ usage() {
 	printf '\nSettings: %s\n' "$Config"
 }
 
+# Exit if rofi is missing: the menus would take the shell's "command not
+# found" status for a key and reopen forever. Without saklasak they would
+# open empty; say so in rofi, as a key binding shows no error output.
+need_programs() {
+	if ! command -v rofi >/dev/null; then
+		printf '%s: rofi is not installed\n' "$Script" >&2
+		exit 1
+	fi
+	if ! command -v saklasak >/dev/null; then
+		printf '%s: saklasak is not on PATH\n' "$Script" >&2
+		rofi -e "$Script: saklasak is not on PATH"
+		exit 1
+	fi
+}
+
 case $1 in
 	-h|--help)
 		usage
@@ -812,12 +830,14 @@ case $1 in
 		print_config
 		exit ;;
 	-H|--histories)
+		need_programs
 		State=histories
 		if [[ $2 ]]; then
 			saklasak switch-history "$2" || exit
 			State=history
 		fi ;;
 	'')
+		need_programs
 		State=history ;;
 	*)
 		exec saklasak "$@" ;;

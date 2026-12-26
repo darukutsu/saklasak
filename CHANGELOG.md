@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- `rofi-saklasak`: without rofi installed, it never opened a menu and
+  kept running, retrying rofi many times a second until killed. It now
+  exits with "rofi is not installed". A rofi ending with a status that is
+  not one of the menu's keys, such as when killed, now closes the menu as
+  Escape does instead of reopening it.
+- `fzf-saklasak`: without fzf installed, it started the daemon and read
+  the history before failing with "fzf: command not found". It now exits
+  at once with "fzf is not installed".
+- `rofi-saklasak` and `fzf-saklasak`: with saklasak not on `PATH`, as
+  after `cargo install` when a key binding starts without
+  `~/.cargo/bin`, they opened an empty menu. They now say "saklasak is
+  not on PATH", `rofi-saklasak` in a rofi message box.
+
 ## [v0.7.1] - 2026-12-25
 
 ### Fixed

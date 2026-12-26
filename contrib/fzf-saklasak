@@ -582,6 +582,14 @@ usage() {
 
 main() {
 	local self=$0 me refresh binds=()
+	if ! command -v fzf >/dev/null; then
+		printf '%s: fzf is not installed\n' "${0##*/}" >&2
+		exit 1
+	fi
+	if ! command -v saklasak >/dev/null; then
+		printf '%s: saklasak is not on PATH\n' "${0##*/}" >&2
+		exit 1
+	fi
 	State=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/fzf-saklasak.XXXXXX") || exit
 	export FZF_SAKLASAK_STATE=$State
 	# Removed however the script ends: bash runs no EXIT trap on a signal it
