@@ -635,6 +635,31 @@ fn histories() {
     assert_eq!(rows(&env, &[]), [format!("{}: work entry", copy.trim())]);
 }
 
+/// `empty NAME` clears that history whichever is active, so a frontend
+/// clears the history it showed even if another became active since.
+#[test]
+fn empty_clears_the_named_history() {
+    let env = Env::new();
+    let counts = || env.ok(&["list-histories", "--raw", "--counts"]);
+    env.add("kept");
+    env.ok(&["switch-history", "other"]);
+    env.add("gone");
+    env.add("fav");
+    env.ok(&["fav", "@0"]);
+    env.ok(&["switch-history", "default"]);
+
+    env.ok(&["empty", "other"]);
+    assert_eq!(counts(), "1\tdefault\n1\tother\n", "favourite kept");
+    env.ok(&["empty", "--force", "other"]);
+    assert_eq!(counts(), "1\tdefault\n0\tother\n");
+    assert!(env.fail(&["empty", "nosuch"]).contains("nosuch"));
+    assert_eq!(
+        rows(&env, &["--raw"]),
+        ["kept"],
+        "the active history was cleared"
+    );
+}
+
 #[test]
 fn backup_empty_and_delete_histories() {
     let env = Env::new();

@@ -11,8 +11,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Both frontends give keys missing from a config their defaults, so a
   config that sets all of `Keys`, as `--print-config` prints it, gets the
   keys of actions added later, such as this one.
+- `saklasak empty NAME` clears the history NAME whichever is active, as
+  `delete-history NAME` does.
 
 ### Fixed
+- `fzf-saklasak` and `rofi-saklasak` could clear the wrong history. If
+  another history became active, from another menu or terminal, while
+  `fzf-saklasak` waited for confirmation or `rofi-saklasak`'s menu was
+  open, that history was cleared in place of the one shown. They now
+  clear the history they showed.
 - `rofi-saklasak`: without rofi installed, it never opened a menu and
   kept running, retrying rofi many times a second until killed. It now
   exits with "rofi is not installed". A rofi ending with a status that is

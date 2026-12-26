@@ -76,7 +76,7 @@ complete -c saklasak -n $top -a switch-history -d 'Switch to a history'
 complete -c saklasak -n $top -a rename-history -d 'Rename a history'
 complete -c saklasak -n $top -a backup-item -d 'Copy an entry to another history'
 complete -c saklasak -n $top -a backup-history -d 'Copy a history to a new one'
-complete -c saklasak -n $top -a empty -d 'Clear the active history'
+complete -c saklasak -n $top -a empty -d 'Clear a history'
 complete -c saklasak -n $top -a delete-history -d 'Delete a history'
 complete -c saklasak -n $top -a daemon -d 'Run the clipboard watcher'
 complete -c saklasak -n $top -a pause -d 'Pause capture'
@@ -118,7 +118,7 @@ complete -c saklasak -n '__saklasak_is replace-image; and not __saklasak_at repl
 
 # History arguments.
 complete -c saklasak -n '__saklasak_at switch-history 1; or __saklasak_at rename-history 1' -a '(__saklasak_histories)'
-complete -c saklasak -n '__saklasak_at backup-history 1; or __saklasak_at delete-history 1' -a '(__saklasak_histories)'
+complete -c saklasak -n '__saklasak_at backup-history 1; or __saklasak_at delete-history 1; or __saklasak_at empty 1' -a '(__saklasak_histories)'
 complete -c saklasak -n '__saklasak_is backup-item; and not __saklasak_at backup-item 1' -a '(__saklasak_other_histories)'
 complete -c saklasak -n '__saklasak_is list-histories' -l raw -d 'Names only'
 complete -c saklasak -n '__saklasak_is list-histories' -l counts -d 'With --raw: COUNT<TAB>NAME'

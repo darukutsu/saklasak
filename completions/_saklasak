@@ -57,7 +57,7 @@ _saklasak() {
     'rename-history:rename a history'
     'backup-item:copy an entry to another history'
     'backup-history:copy a history to a new one'
-    'empty:clear the active history'
+    'empty:clear a history'
     'delete-history:delete a history'
     'daemon:run the clipboard watcher in the foreground'
     'pause:pause capture'
@@ -114,7 +114,7 @@ _saklasak() {
     backup-item) _arguments ':entry:_saklasak_entries' ':destination history:_saklasak_histories --others' ;;
     backup-history)
       _arguments '--skip-images[do not copy images]' ':history:_saklasak_histories' '::new history name:' ;;
-    empty) _arguments '--force[include favourites]' ;;
+    empty) _arguments '--force[include favourites]' ':history:_saklasak_histories' ;;
     delete-history) _arguments '--force[delete even with favourites]' ':history:_saklasak_histories' ;;
     daemon) _arguments '(-v --verbose)'{-v,--verbose}'[log captures and skipped content]' ;;
     history-limit) _arguments ':entries per history:(100 250 500 1000)' ;;

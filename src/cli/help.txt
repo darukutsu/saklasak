@@ -59,8 +59,8 @@ Manage histories
                               needed.
   backup-history [--skip-images] [SRC] DEST
                               Copy SRC, or the active history, to a new DEST
-  empty [--force]             Clear the active history. Use --force to include
-                              favourites.
+  empty [--force] [NAME]      Clear NAME, or the active history. Use --force
+                              to include favourites.
   delete-history [--force] [NAME]
                               Delete NAME, or the active history. Favourites
                               require --force. The default history is

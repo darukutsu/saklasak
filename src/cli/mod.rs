@@ -603,8 +603,11 @@ impl Ctx {
 
     fn empty(&self, p: &mut lexopt::Parser) -> Result<()> {
         let args = Args::parse(p, &["--force"], &[])?;
-        args.expect(0, 0, "empty [--force]")?;
-        let h = self.active()?;
+        args.expect(0, 1, "empty [--force] [NAME]")?;
+        let h = match args.text(0)? {
+            Some(name) => self.store.history(&name)?,
+            None => self.active()?,
+        };
         let top_before = self.store.top(&h)?;
         self.store.empty_history(&h, args.has("--force"))?;
         self.after_removal(&h, top_before)

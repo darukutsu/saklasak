@@ -559,7 +559,7 @@ clear_history() {
 	if [[ $History == archive ]] && ! confirm "Clear $History?" '' yes; then
 		return
 	fi
-	try_saklasak empty && State=quit
+	try_saklasak empty "$History" && State=quit
 }
 
 # Switch to history $1 and show all of it from the top, even if it is the

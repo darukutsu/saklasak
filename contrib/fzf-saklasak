@@ -412,7 +412,7 @@ clear_history() {
 	local h
 	h=$(saklasak get-history)
 	confirm "Clear '$h' (favourites are kept)?" || return
-	try_saklasak empty && say "Cleared '$h'"
+	try_saklasak empty "$h" && say "Cleared '$h'"
 }
 
 # Pick a history, or type a new name to create one. Enter takes the match;
