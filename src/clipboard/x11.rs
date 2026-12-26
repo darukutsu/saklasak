@@ -477,11 +477,18 @@ impl X11 {
                 }
             }
             XEvent::SelectionRequest(req) => self.serve(&req)?,
-            XEvent::SelectionClear(c) if c.selection == self.atoms.CLIPBOARD => {
-                self.clipboard = None
-            }
-            XEvent::SelectionClear(c) if c.selection == Atom::from(AtomEnum::PRIMARY) => {
-                self.primary = None
+            XEvent::SelectionClear(c) => {
+                // It may be from before we took the selection again, as when
+                // a command publishes before this event is read. Only the
+                // server knows who owns it now.
+                let owner = self.conn.get_selection_owner(c.selection)?.reply()?.owner;
+                if owner != self.window {
+                    if c.selection == self.atoms.CLIPBOARD {
+                        self.clipboard = None;
+                    } else if c.selection == Atom::from(AtomEnum::PRIMARY) {
+                        self.primary = None;
+                    }
+                }
             }
             XEvent::PropertyNotify(p) if p.window != self.window => self.continue_incr(&p)?,
             XEvent::DestroyNotify(d) => self.incr.retain(|t| t.requestor != d.window),
@@ -989,5 +996,61 @@ mod tests {
                 "clear took the selection from its new owner"
             );
         }
+    }
+
+    /// A SelectionClear from before we took the selection again must not
+    /// drop what we serve; one from after it must.
+    #[test]
+    fn a_stale_selection_clear_keeps_what_was_published_since() {
+        let Some(x) = Xvfb::start() else { return };
+        let mut ours = X11::connect_to(Some(&x.1)).unwrap();
+        let policy = Policy {
+            capture: false,
+            images: true,
+            max_size: None,
+        };
+        ours.publish(&Clip::Text("first".into()), true).unwrap();
+
+        let (other, screen) = x11rb::connect(Some(&x.1)).unwrap();
+        let window = other.generate_id().unwrap();
+        other
+            .create_window(
+                x11rb::COPY_DEPTH_FROM_PARENT,
+                window,
+                other.setup().roots[screen].root,
+                0,
+                0,
+                1,
+                1,
+                0,
+                WindowClass::INPUT_ONLY,
+                x11rb::COPY_FROM_PARENT,
+                &CreateWindowAux::new(),
+            )
+            .unwrap();
+        let selections = [ours.atoms.CLIPBOARD, AtomEnum::PRIMARY.into()];
+        let take = || {
+            std::thread::sleep(Duration::from_millis(20));
+            for selection in selections {
+                other
+                    .set_selection_owner(window, selection, CURRENT_TIME)
+                    .unwrap();
+            }
+            other.sync().unwrap();
+        };
+
+        // Published again before the SelectionClear events are read.
+        take();
+        std::thread::sleep(Duration::from_millis(20));
+        ours.publish(&Clip::Text("selected".into()), true).unwrap();
+        ours.conn.sync().unwrap();
+        ours.after_poll(true, &policy).unwrap();
+        assert!(ours.clipboard.is_some(), "stopped serving the clipboard");
+        assert!(ours.primary.is_some(), "stopped serving the primary");
+
+        take();
+        ours.conn.sync().unwrap();
+        ours.after_poll(true, &policy).unwrap();
+        assert!(ours.clipboard.is_none() && ours.primary.is_none());
     }
 }

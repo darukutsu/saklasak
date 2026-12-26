@@ -20,6 +20,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `fzf-saklasak` waited for confirmation or `rofi-saklasak`'s menu was
   open, that history was cleared in place of the one shown. They now
   clear the history they showed.
+- On X11, `select`, `add` and other commands that put content on the
+  clipboard could succeed yet leave nothing to paste, when another app had
+  taken the clipboard just before. The content is now served.
 - `rofi-saklasak`: without rofi installed, it never opened a menu and
   kept running, retrying rofi many times a second until killed. It now
   exits with "rofi is not installed". A rofi ending with a status that is
