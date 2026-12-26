@@ -3,6 +3,11 @@ name: Release
 # Push a tag such as v0.1.0 (matching the version in Cargo.toml) to test,
 # build and publish a GitHub release with static Linux binaries, then
 # publish the crate to crates.io.
+#
+# To release: bump `version` in Cargo.toml, run `cargo check` to update
+# Cargo.lock, rename the changelog's Unreleased section to the version
+# (keeping an empty Unreleased above it), update the compare links, commit
+# as "Release vX.Y.Z", then tag vX.Y.Z and push the branch with the tag.
 on:
   push:
     tags: ["v*"]

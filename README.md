@@ -195,18 +195,7 @@ Tests whose tools are missing are skipped, unless
 `SAKLASAK_REQUIRE_DISPLAY_TESTS=1` is set, as it is in CI.
 
 GitHub Actions checks formatting and clippy, runs every test, and builds
-static musl binaries for x86_64 and aarch64 on each push. To release, bump
-`version` in `Cargo.toml`, rename the `Unreleased` changelog section to the
-new version (keeping an empty `Unreleased` above it), update the compare
-links at the bottom of `CHANGELOG.md`, and push a matching tag:
-
-```sh
-git tag v0.1.0 && git push origin v0.1.0
-```
-
-The release workflow repeats those checks and publishes the binaries,
-completions and service file as `saklasak-<version>-<target>.tar.gz` with
-SHA-256 checksums, using the changelog section as release notes.
+static musl binaries for x86_64 and aarch64 on each push.
 
 ## License
 
