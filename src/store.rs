@@ -1234,7 +1234,7 @@ impl Store {
             .prepare("SELECT id, text FROM entries WHERE kind = 0")?;
         let mut write = self
             .conn
-            .prepare("UPDATE entries SET hash = ?1 WHERE id = ?2")?;
+            .prepare("UPDATE entries SET hash = ?1 WHERE id = ?2 AND hash <> ?1")?;
         let mut rows = read.query([])?;
         while let Some(r) = rows.next()? {
             let id: i64 = r.get(0)?;
@@ -1580,6 +1580,23 @@ mod tests {
         s.set_ignore_trailing("on").unwrap();
         assert_ne!(hash(&s), [0], "a recompute still owed was skipped");
         assert!(s.set_ignore_trailing("maybe").is_err());
+    }
+
+    /// A recompute updates only the entries whose hash changes.
+    #[test]
+    fn rehash_rewrites_only_changed_hashes() {
+        let s = store();
+        let h = s.active_history().unwrap();
+        add_text(&s, &h, "a");
+        add_text(&s, &h, "b");
+        let c = add_text(&s, &h, "c  ");
+        let def = settings::def("ignore-trailing").unwrap();
+        settings::set(&s.conn, def, "on").unwrap();
+
+        let before = s.conn.total_changes();
+        s.rehash_text().unwrap();
+        assert_eq!(s.conn.total_changes() - before, 1, "rows rewritten");
+        assert_eq!(add_text(&s, &h, "c").id, c.id, "hash not recomputed");
     }
 
     #[test]
