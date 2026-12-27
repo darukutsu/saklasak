@@ -51,6 +51,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   after the program reading `saklasak daemon -v 2>&1 | …` quit. Capture
   stopped, and the clipboard content it served was lost. It now drops the
   message and goes on.
+- `rofi-saklasak`: with the daemon stopped while the menu was open,
+  `Alt+Return` pasted what was on the clipboard before instead of the
+  picked entry. It now pastes nothing and says why.
 
 ## [v0.7.1] - 2026-12-25
 
