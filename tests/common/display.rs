@@ -107,6 +107,9 @@ impl Xvfb {
                 "1",
                 "-nolisten",
                 "tcp",
+                // No reset when the last client leaves: one connecting
+                // meanwhile would fail.
+                "-noreset",
                 "-screen",
                 "0",
                 "640x480x24",

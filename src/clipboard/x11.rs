@@ -614,7 +614,7 @@ mod tests {
             // Xvfb picks a free display itself and prints its number once
             // ready for clients, so tests running in parallel never share one.
             let mut child = match Command::new("Xvfb")
-                .args(["-displayfd", "1", "-nolisten", "tcp"])
+                .args(["-displayfd", "1", "-nolisten", "tcp", "-noreset"])
                 .stdout(Stdio::piped())
                 .stderr(Stdio::null())
                 .spawn()
