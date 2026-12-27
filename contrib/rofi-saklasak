@@ -401,7 +401,7 @@ toggle_fav() {
 
 	while IFS= read -r -d '' row; do
 		is_fav[${row%%:*}]=1
-	done < <(saklasak history --favourites --zero)
+	done < <(saklasak history --favourites --zero --preview-length 1) # only IDs
 
 	for id; do
 		if [[ ${is_fav[$id]} ]]; then

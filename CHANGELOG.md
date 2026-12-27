@@ -54,6 +54,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `rofi-saklasak`: with the daemon stopped while the menu was open,
   `Alt+Return` pasted what was on the clipboard before instead of the
   picked entry. It now pastes nothing and says why.
+- With `preview-length off`, toggling a favourite in `fzf-saklasak` and
+  `rofi-saklasak` paused while the full text of every favourite was
+  read. It now takes the same time as with a short preview.
 
 ## [v0.7.1] - 2026-12-25
 
