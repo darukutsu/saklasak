@@ -11,10 +11,13 @@ fn concurrent_writers_on_a_fresh_database() {
     let children: Vec<_> = (0..8)
         .map(|p| {
             let script = format!(
-                "for i in $(seq 1 15); do {bin} add \"p{p} i$i\" >/dev/null || exit 1; {bin} status >/dev/null || exit 1; done",
-                bin = common::BIN
+                "for i in $(seq 1 15); do \"$0\" add \"p{p} i$i\" >/dev/null || exit 1; \"$0\" status >/dev/null || exit 1; done"
             );
-            env.command("sh").args(["-c", &script]).stderr(Stdio::piped()).spawn().unwrap()
+            env.command("sh")
+                .args(["-c", &script, common::BIN])
+                .stderr(Stdio::piped())
+                .spawn()
+                .unwrap()
         })
         .collect();
     for child in children {

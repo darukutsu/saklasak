@@ -17,10 +17,10 @@ use common::{BIN, Env, have_tools, png};
 const ZSH_DRIVER: &str = r#"
 zmodload zsh/zpty
 zpty z "zsh -f -i"
-zpty -w z "fpath=($1 \$fpath); autoload -Uz compinit; compinit -u -D"
-zpty -w z "compadd() { local -a m; builtin compadd -O m \"\$@\"; (( \$#m )) && print -rl -- \$m >> $2; builtin compadd \"\$@\"; }"
+zpty -w z "fpath=(${(q)1} \$fpath); autoload -Uz compinit; compinit -u -D"
+zpty -w z "compadd() { local -a m; builtin compadd -O m \"\$@\"; (( \$#m )) && print -rl -- \$m >> ${(q)2}; builtin compadd \"\$@\"; }"
 zpty -w z 'bindkey "^I" complete-word; zstyle ":completion:*" list-prompt ""'
-zpty -w z "print ready > $3"
+zpty -w z "print ready > ${(q)3}"
 for i in {1..100}; do [[ -e $3 ]] && break; sleep 0.05; done
 zpty -n -w z "$4"$'\t'
 for i in {1..100}; do [[ -s $2 ]] && break; sleep 0.05; done
@@ -86,7 +86,7 @@ fn fish_completions(env: &Env, line: &str) -> Vec<String> {
         .arg("-c")
         .arg(format!(
             "source {}; complete -C {}",
-            script.display(),
+            shell_quote(&script.display().to_string()),
             shell_quote(line)
         ))
         .output()
