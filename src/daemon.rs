@@ -111,7 +111,7 @@ impl Daemon {
                 }
             }
 
-            let display = self.backend.before_poll()?;
+            let (display, pending) = self.backend.before_poll()?;
             let mut fds =
                 [display, self.listener.as_raw_fd(), signals.as_raw_fd()].map(|fd| libc::pollfd {
                     fd,
@@ -119,7 +119,14 @@ impl Daemon {
                     revents: 0,
                 });
             // SAFETY: `fds` is a valid array for the duration of the call.
-            if unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as _, -1) } < 0 {
+            if unsafe {
+                libc::poll(
+                    fds.as_mut_ptr(),
+                    fds.len() as _,
+                    if pending { 0 } else { -1 },
+                )
+            } < 0
+            {
                 let err = std::io::Error::last_os_error();
                 if err.kind() == ErrorKind::Interrupted {
                     readable = false;

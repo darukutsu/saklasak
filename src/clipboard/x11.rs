@@ -507,9 +507,17 @@ impl Backend for X11 {
         "x11"
     }
 
-    fn before_poll(&mut self) -> Result<RawFd> {
+    fn before_poll(&mut self) -> Result<(RawFd, bool)> {
         self.conn.flush()?;
-        Ok(self.conn.stream().as_raw_fd())
+        // Waiting for a reply also reads events, which poll() cannot see.
+        while let Some(ev) = self
+            .conn
+            .poll_for_event()
+            .context("lost the X connection")?
+        {
+            self.deferred.push_back(ev);
+        }
+        Ok((self.conn.stream().as_raw_fd(), !self.deferred.is_empty()))
     }
 
     fn after_poll(&mut self, _readable: bool, policy: &Policy) -> Result<Vec<Event>> {
@@ -1052,5 +1060,59 @@ mod tests {
         ours.conn.sync().unwrap();
         ours.after_poll(true, &policy).unwrap();
         assert!(ours.clipboard.is_none() && ours.primary.is_none());
+    }
+
+    /// A paste request read while waiting for a reply leaves nothing on the
+    /// socket, so the daemon must be told not to sleep.
+    #[test]
+    fn a_paste_request_already_read_is_not_slept_on() {
+        let Some(x) = Xvfb::start() else { return };
+        let mut ours = X11::connect_to(Some(&x.1)).unwrap();
+        let policy = Policy {
+            capture: false,
+            images: true,
+            max_size: None,
+        };
+        ours.publish(&Clip::Text("text".into()), false).unwrap();
+        ours.after_poll(true, &policy).unwrap();
+
+        let (other, screen) = x11rb::connect(Some(&x.1)).unwrap();
+        let window = other.generate_id().unwrap();
+        other
+            .create_window(
+                x11rb::COPY_DEPTH_FROM_PARENT,
+                window,
+                other.setup().roots[screen].root,
+                0,
+                0,
+                1,
+                1,
+                0,
+                WindowClass::INPUT_ONLY,
+                x11rb::COPY_FROM_PARENT,
+                &CreateWindowAux::new(),
+            )
+            .unwrap();
+        let text = ours.atoms.UTF8_STRING;
+        other
+            .convert_selection(window, ours.atoms.CLIPBOARD, text, text, CURRENT_TIME)
+            .unwrap();
+        other.sync().unwrap();
+        // Any round trip now reads the request along with the reply.
+        ours.conn.sync().unwrap();
+
+        let (_, pending) = ours.before_poll().unwrap();
+        assert!(pending, "would sleep on a paste request");
+        ours.after_poll(false, &policy).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while !matches!(
+            other.poll_for_event().unwrap(),
+            Some(XEvent::SelectionNotify(_))
+        ) {
+            assert!(Instant::now() < deadline, "the paste was not answered");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let (_, pending) = ours.before_poll().unwrap();
+        assert!(!pending, "would not sleep with nothing left to do");
     }
 }

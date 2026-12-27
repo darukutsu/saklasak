@@ -244,7 +244,7 @@ impl Backend for Wayland {
         self.protocol
     }
 
-    fn before_poll(&mut self) -> Result<RawFd> {
+    fn before_poll(&mut self) -> Result<(RawFd, bool)> {
         loop {
             self.queue.dispatch_pending(&mut self.state)?;
             self.queue.flush()?;
@@ -252,7 +252,7 @@ impl Backend for Wayland {
             if let Some(guard) = self.queue.prepare_read() {
                 let fd = guard.connection_fd().as_raw_fd();
                 self.guard = Some(guard);
-                return Ok(fd);
+                return Ok((fd, false));
             }
         }
     }

@@ -57,6 +57,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - With `preview-length off`, toggling a favourite in `fzf-saklasak` and
   `rofi-saklasak` paused while the full text of every favourite was
   read. It now takes the same time as with a short preview.
+- On X11, a paste made just as the daemon took over the clipboard could
+  hang until something else woke the daemon, and a copy made then could
+  be captured late or lost. Both are now handled at once.
 
 ## [v0.7.1] - 2026-12-25
 

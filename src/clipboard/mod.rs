@@ -110,8 +110,9 @@ pub fn from_latin1(bytes: &[u8]) -> String {
 pub trait Backend {
     /// Short name shown by `saklasak status`.
     fn name(&self) -> &'static str;
-    /// Prepare to sleep; returns the file descriptor to poll for input.
-    fn before_poll(&mut self) -> Result<std::os::fd::RawFd>;
+    /// Prepare to sleep; returns the file descriptor to poll for input, and
+    /// whether events already read from it still wait, so poll must not block.
+    fn before_poll(&mut self) -> Result<(std::os::fd::RawFd, bool)>;
     /// Handle input after poll; `readable` tells whether the fd was ready.
     /// Returns the clipboard changes found.
     fn after_poll(&mut self, readable: bool, policy: &Policy) -> Result<Vec<Event>>;
