@@ -27,8 +27,14 @@ Download the archive for your architecture (x86_64 or aarch64) from the
 [Releases](https://github.com/yusufaktepe/saklasak/releases) page, extract
 it, and put `saklasak` somewhere on your `PATH`, such as `~/.local/bin`.
 The binaries are static, with SQLite built in, so they run on any Linux
-distribution. Each archive also holds the shell completions and the systemd
-unit.
+distribution. Each archive also holds the frontends, shell completions and
+systemd unit.
+
+### Arch Linux
+
+From the AUR: [`saklasak`](https://aur.archlinux.org/packages/saklasak) (built from source) or [`saklasak-bin`](https://aur.archlinux.org/packages/saklasak-bin) (pre-built).
+
+Both include the frontends, completions and systemd unit.
 
 ### From crates.io
 
@@ -59,7 +65,8 @@ to either command.
 
 ### Run the daemon
 
-Start the daemon with your session, using the systemd user unit:
+Start the daemon with your session, using the systemd user unit. The AUR
+packages install the unit already: skip the copy and run only the last line.
 
 ```sh
 # Run from the extracted archive or the source tree. The unit's ExecStart
@@ -108,11 +115,12 @@ Run `saklasak --help` for every command, flag and setting.
 ## Frontends
 
 Two scripts in `contrib/` put a menu on top of saklasak. Copy one to a
-directory on your `PATH`: `--help` lists its keys, and `--print-config`
-prints its settings, to save as `~/.config/saklasak/fzf.conf` or
-`~/.config/saklasak/rofi.conf` and edit. Both edit entries in `$EDITOR`
-(default `nvim`), mark several to delete, favourite, join or diff, show QR
-codes, save to a file, and switch histories.
+directory on your `PATH` (the AUR packages install both): `--help` lists its
+keys, and `--print-config` prints its settings, to save as
+`~/.config/saklasak/fzf.conf` or `~/.config/saklasak/rofi.conf` and edit.
+Both edit entries in `$EDITOR` (default `nvim`), mark several to delete,
+favourite, join or diff, show QR codes, save to a file, and switch and back
+up histories.
 
 - [`fzf-saklasak`](contrib/fzf-saklasak) runs in a terminal (fzf 0.45 or
   newer). Fuzzy search, or `Ctrl+S` for the full text, with the entry in
@@ -124,9 +132,9 @@ codes, save to a file, and switch histories.
   has a menu to manage histories. Editing opens `$TERMINAL`, or else the
   terminal `xdg-terminal-exec` picks; set `Terminal` to choose another.
 
-Optional tools: qrencode for QR codes; for rofi-saklasak, xdotool (X11),
-wtype or ydotool (Wayland; ydotool for KDE) to paste, and xclip or
-wl-clipboard to show the primary selection.
+Optional tools: qrencode for QR codes and xdg-utils to open images; for
+rofi-saklasak, xdotool (X11), wtype or ydotool (Wayland; ydotool for KDE) to
+paste, and xclip or wl-clipboard to show the primary selection.
 
 ## Settings
 
@@ -162,7 +170,8 @@ Set `SAKLASAK_BACKEND=x11` or `wayland` to choose the backend yourself, and
   daemon over a Unix socket (`$XDG_RUNTIME_DIR/saklasak.sock`) to publish it.
 - **Storage.** `$XDG_DATA_HOME/saklasak/saklasak.db` (SQLite, WAL mode) and
   `images/`. Image files are named by content hash and shared by entries
-  that hold the same image, for example after `backup-history`.
+  that hold the same image, for example after `backup-history`. Nothing is
+  encrypted.
 - **IDs.** One increasing integer counter is shared by all histories. IDs
   are short enough to type and are never reused, so a stale ID can never
   point at a different entry. Order comes from a separate sequence column;
@@ -196,6 +205,11 @@ Tests whose tools are missing are skipped, unless
 
 GitHub Actions checks formatting and clippy, runs every test, and builds
 static musl binaries for x86_64 and aarch64 on each push.
+
+## How it was made
+
+saklasak was built with AI assistance. It has automated tests, but bug
+reports are very welcome, especially from setups other than mine.
 
 ## License
 
