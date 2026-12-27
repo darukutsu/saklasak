@@ -743,7 +743,7 @@ impl Store {
                 if !self.image_used(name)?
                     && let Err(e) = self.images.remove(name)
                 {
-                    eprintln!("saklasak: cannot remove image file {name}: {e:#}");
+                    log!("saklasak: cannot remove image file {name}: {e:#}");
                     left = true;
                 }
             }
@@ -751,11 +751,11 @@ impl Store {
             Ok(())
         };
         if let Err(e) = release() {
-            eprintln!("saklasak: cannot remove unused image files: {e:#}");
+            log!("saklasak: cannot remove unused image files: {e:#}");
             left = true;
         }
         if left {
-            eprintln!(
+            log!(
                 "saklasak: unused image files are removed when the daemon next starts, \
                  or by saklasak compact"
             );
@@ -1317,7 +1317,7 @@ impl Store {
             if !paths.contains(&name) {
                 match self.images.remove(&name) {
                     Ok(()) => files += 1,
-                    Err(e) => eprintln!("saklasak: cannot remove image file {name}: {e:#}"),
+                    Err(e) => log!("saklasak: cannot remove image file {name}: {e:#}"),
                 }
             }
         }

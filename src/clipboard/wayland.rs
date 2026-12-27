@@ -285,7 +285,7 @@ impl Backend for Wayland {
                 }) {
                     Ok(event) => vec![event],
                     Err(e) => {
-                        eprintln!("saklasak: cannot read the clipboard: {e:#}");
+                        log!("saklasak: cannot read the clipboard: {e:#}");
                         vec![]
                     }
                 }
@@ -304,7 +304,7 @@ impl Backend for Wayland {
             if control.publish_primary(&types, &qh) {
                 self.state.primary_payload = Some(payload.clone());
             } else if !std::mem::replace(&mut self.warned_no_primary, true) {
-                eprintln!(
+                log!(
                     "saklasak: the compositor's {} lacks primary selection support; \
                      set-primary has no effect",
                     self.protocol

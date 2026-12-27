@@ -140,7 +140,7 @@ pub fn connect() -> Result<Box<dyn Backend>> {
         match wayland::Wayland::connect() {
             Ok(b) => return Ok(Box::new(b)),
             Err(e) if has("DISPLAY") => {
-                eprintln!("saklasak: Wayland unavailable ({e:#}); falling back to X11");
+                log!("saklasak: Wayland unavailable ({e:#}); falling back to X11");
             }
             Err(e) => return Err(e),
         }

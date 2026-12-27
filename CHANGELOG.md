@@ -47,6 +47,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   entries for `merge`, and the default history for `delete-history` and
   `rename-history`. In fish, `backup-item`, `replace-image` and
   `add-image -` no longer suggest more once their arguments are complete.
+- The daemon crashed when it could not write a message to stderr, such as
+  after the program reading `saklasak daemon -v 2>&1 | …` quit. Capture
+  stopped, and the clipboard content it served was lost. It now drops the
+  message and goes on.
 
 ## [v0.7.1] - 2026-12-25
 

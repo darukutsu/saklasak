@@ -27,7 +27,7 @@ static VERBOSE: AtomicBool = AtomicBool::new(false);
 macro_rules! verbose {
     ($($arg:tt)*) => {
         if VERBOSE.load(Ordering::Relaxed) {
-            eprintln!("saklasak: {}", format_args!($($arg)*));
+            log!("saklasak: {}", format_args!($($arg)*));
         }
     };
 }
@@ -55,7 +55,7 @@ pub fn run(paths: &Paths, verbose: bool) -> Result<()> {
         Ok((files, rows)) => {
             verbose!("removed {files} unused image file(s) and {rows} broken entry(s)")
         }
-        Err(e) => eprintln!("saklasak: skipped cleaning up unused images: {e:#}"),
+        Err(e) => log!("saklasak: skipped cleaning up unused images: {e:#}"),
     }
     crate::db::maybe_incremental_vacuum(&store.conn)?;
     let backend = clipboard::connect()?;
@@ -65,7 +65,7 @@ pub fn run(paths: &Paths, verbose: bool) -> Result<()> {
     // that no daemon runs.
     let listener = bind(&paths.socket)?;
     let socket_id = file_id(&paths.socket);
-    eprintln!("saklasak: watching the clipboard ({})", backend.name());
+    log!("saklasak: watching the clipboard ({})", backend.name());
     let result = Daemon {
         store,
         backend,
@@ -107,7 +107,7 @@ impl Daemon {
             let policy = self.policy()?;
             for event in self.backend.after_poll(readable, &policy)? {
                 if let Err(e) = self.on_event(event) {
-                    eprintln!("saklasak: {e:#}");
+                    log!("saklasak: {e:#}");
                 }
             }
 
@@ -207,12 +207,12 @@ impl Daemon {
             match self.listener.accept() {
                 Ok((stream, _)) => {
                     if let Err(e) = self.serve_client(stream) {
-                        eprintln!("saklasak: client request failed: {e:#}");
+                        log!("saklasak: client request failed: {e:#}");
                     }
                 }
                 Err(e) if e.kind() == ErrorKind::WouldBlock => break,
                 Err(e) => {
-                    eprintln!("saklasak: accept failed: {e}");
+                    log!("saklasak: accept failed: {e}");
                     break;
                 }
             }

@@ -71,3 +71,38 @@ fn the_daemon_starts_while_the_database_is_locked() {
     assert!(daemon.log().contains("skipped cleaning up unused images"));
     db.execute_batch("COMMIT").unwrap();
 }
+
+/// A daemon whose log nobody reads any more goes on: failing to write a
+/// message must not take it, and the clipboard it serves, down.
+#[test]
+fn the_daemon_outlives_its_log() {
+    use common::display::Display;
+    use std::io::{BufRead, BufReader};
+    use std::process::Stdio;
+    let Some(x) = display() else { return };
+    let env = common::Env::with_vars(x.vars());
+    let mut daemon = env
+        .command(common::BIN)
+        .args(["daemon", "-v"])
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    // Read until it is running, then close the pipe.
+    let mut log = BufReader::new(daemon.stderr.take().unwrap());
+    let mut line = String::new();
+    log.read_line(&mut line).unwrap();
+    assert!(line.contains("watching"), "{line}");
+    drop(log);
+
+    for text in ["one", "two"] {
+        let source = x.copy(&env, text.as_bytes(), "UTF8_STRING");
+        common::wait_until(text, || {
+            env.ok(&["history", "--raw"]).lines().next() == Some(text)
+        });
+        drop(source);
+    }
+    let alive = daemon.try_wait().unwrap().is_none();
+    let _ = daemon.kill();
+    let _ = daemon.wait();
+    assert!(alive, "the daemon died");
+}

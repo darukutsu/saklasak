@@ -127,7 +127,7 @@ impl ImageStore {
                 && let Err(e) = self.remove_path(&entry.path())
             {
                 // Reported and skipped, as in Store::cleanup_orphans.
-                eprintln!("saklasak: cannot remove temporary image file {name}: {e:#}");
+                log!("saklasak: cannot remove temporary image file {name}: {e:#}");
             }
         }
         Ok(())

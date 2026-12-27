@@ -472,7 +472,7 @@ impl X11 {
                 } else if policy.capture {
                     match self.capture(n.selection_timestamp, policy) {
                         Ok(event) => out.push(event),
-                        Err(e) => eprintln!("saklasak: cannot read the clipboard: {e:#}"),
+                        Err(e) => log!("saklasak: cannot read the clipboard: {e:#}"),
                     }
                 }
             }
@@ -525,7 +525,7 @@ impl Backend for X11 {
             } else if owner != self.window && policy.capture {
                 match self.capture(CURRENT_TIME, policy) {
                     Ok(event) => out.push(event),
-                    Err(e) => eprintln!("saklasak: cannot read the clipboard: {e:#}"),
+                    Err(e) => log!("saklasak: cannot read the clipboard: {e:#}"),
                 }
             }
         }
@@ -571,7 +571,7 @@ impl Backend for X11 {
                         time,
                     })
                 }
-                Err(e) => eprintln!("saklasak: {e:#}"),
+                Err(e) => log!("saklasak: {e:#}"),
             }
         }
         self.clipboard = Some(owned);
