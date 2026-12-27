@@ -124,6 +124,8 @@ const CASES: &[(&str, &[&str])] = &[
     ("saklasak delete ", &["1", "2"]),
     ("saklasak get-path ", &["1"]),
     ("saklasak unfav ", &["1"]),
+    // Only text entries merge: 1 is the image.
+    ("saklasak merge ", &["2"]),
 ];
 
 #[test]
@@ -157,15 +159,20 @@ fn history_names_complete_whole() {
         env.ok(&["switch-history", name]);
     }
     let all = ["default", "project", "project:2026", "two words"];
+    let named = &all[1..];
     if have_tools(&["zsh"]) {
-        assert_eq!(zsh_matches(&env, "saklasak delete-history "), all);
+        assert_eq!(zsh_matches(&env, "saklasak switch-history "), all);
+        assert_eq!(zsh_matches(&env, "saklasak delete-history "), named);
+        assert_eq!(zsh_matches(&env, "saklasak rename-history "), named);
         assert_eq!(
             zsh_matches(&env, "saklasak delete-history project:"),
             ["project:2026"]
         );
     }
     if have_tools(&["fish"]) {
-        assert_eq!(fish_matches(&env, "saklasak delete-history "), all);
+        assert_eq!(fish_matches(&env, "saklasak switch-history "), all);
+        assert_eq!(fish_matches(&env, "saklasak delete-history "), named);
+        assert_eq!(fish_matches(&env, "saklasak rename-history "), named);
     }
 }
 
@@ -199,12 +206,29 @@ fn fish_takes_only_the_first_word_for_the_command() {
     let none: [&str; 0] = [];
     assert_eq!(fish_matches(&env, "saklasak rename-history merge "), none);
     assert_eq!(fish_matches(&env, "saklasak add delete "), none);
-    assert_eq!(fish_matches(&env, "saklasak merge "), ["1", "2"]);
+    assert_eq!(fish_matches(&env, "saklasak merge "), ["2"]);
     assert_eq!(fish_matches(&env, "saklasak fav 1 "), ["1", "2"]);
     assert_eq!(
         fish_matches(&env, "saklasak switch-history "),
         ["default", "merge"]
     );
+}
+
+/// Nothing is suggested after a command's last argument. A lone `-`, for
+/// stdin, is an argument.
+#[test]
+fn fish_stops_after_the_last_argument() {
+    if !have_tools(&["fish"]) {
+        return;
+    }
+    let env = setup();
+    std::fs::write(env.dir.path().join("file.png"), png(1, 1, 0)).unwrap();
+    env.ok(&["switch-history", "other"]);
+    env.ok(&["switch-history", "default"]);
+    let none: [&str; 0] = [];
+    assert_eq!(fish_matches(&env, "saklasak backup-item 1 other "), none);
+    assert_eq!(fish_matches(&env, "saklasak replace-image 1 a.png "), none);
+    assert_eq!(fish_matches(&env, "saklasak add-image - "), none);
 }
 
 #[test]

@@ -43,6 +43,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   backup `work_DATE`, dropping `_2026-01`, and backing up a backup of a
   name with an underscore, such as `team_notes_DATE`, added a second
   date. Only the date that backups add is now replaced.
+- Shell completions no longer offer what the command refuses: image
+  entries for `merge`, and the default history for `delete-history` and
+  `rename-history`. In fish, `backup-item`, `replace-image` and
+  `add-image -` no longer suggest more once their arguments are complete.
 
 ## [v0.7.1] - 2026-12-25
 

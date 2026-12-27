@@ -6,8 +6,19 @@ function __saklasak_entries
     saklasak history --preview-length 60 $argv 2>/dev/null | string replace -r '^(\d+): +' '$1\t'
 end
 
+# Text entries only, for merge: search matches text alone, and every text
+# contains the empty string.
+function __saklasak_text_entries
+    saklasak search --preview-length 60 '' 2>/dev/null | string replace -r '^(\d+): +' '$1\t'
+end
+
 function __saklasak_histories
     saklasak list-histories --raw 2>/dev/null
+end
+
+# All but default, which can be neither renamed nor deleted.
+function __saklasak_named_histories
+    string match -v -- default (__saklasak_histories)
 end
 
 # All but the active history, which backup-item refuses as its destination.
@@ -37,17 +48,24 @@ function __saklasak_no_cmd
     not set -q tokens[2]
 end
 
-# Number of positional arguments typed after the command.
+# Number of positional arguments typed after the command. A lone - (stdin)
+# is one.
 function __saklasak_nargs
     set -l tokens (commandline -opc)
     set -e tokens[1..2]
-    count (string match -v -- '-*' $tokens)
+    count (string match -rv -- '^-.' $tokens)
 end
 
 # True when the command is $argv[1] and fewer than $argv[2] arguments follow.
 function __saklasak_at
     __saklasak_is $argv[1]; or return 1
     test (__saklasak_nargs) -lt $argv[2]
+end
+
+# True when the command is $argv[1] and its argument number $argv[2] is next.
+function __saklasak_arg
+    __saklasak_is $argv[1]; or return 1
+    test (__saklasak_nargs) -eq (math $argv[2] - 1)
 end
 
 complete -c saklasak -f
@@ -110,16 +128,17 @@ complete -c saklasak -n '__saklasak_is search' -s i -d 'Ignore case'
 complete -c saklasak -k -n '__saklasak_at select 1; or __saklasak_at get 1; or __saklasak_at get-type 1' -a '(__saklasak_entries)'
 complete -c saklasak -k -n '__saklasak_at get-path 1' -a '(__saklasak_entries --images)'
 complete -c saklasak -k -n '__saklasak_at replace 1; or __saklasak_at replace-image 1; or __saklasak_at backup-item 1' -a '(__saklasak_entries)'
-complete -c saklasak -k -n '__saklasak_is merge fav delete' -a '(__saklasak_entries)'
+complete -c saklasak -k -n '__saklasak_is fav delete' -a '(__saklasak_entries)'
+complete -c saklasak -k -n '__saklasak_is merge' -a '(__saklasak_text_entries)'
 complete -c saklasak -k -n '__saklasak_is unfav' -a '(__saklasak_entries --favourites)'
 complete -c saklasak -n '__saklasak_is merge' -l sep -x -d 'Separator'
 complete -c saklasak -n '__saklasak_at add-image 1' -F
-complete -c saklasak -n '__saklasak_is replace-image; and not __saklasak_at replace-image 1' -F
+complete -c saklasak -n '__saklasak_arg replace-image 2' -F
 
 # History arguments.
-complete -c saklasak -n '__saklasak_at switch-history 1; or __saklasak_at rename-history 1' -a '(__saklasak_histories)'
-complete -c saklasak -n '__saklasak_at backup-history 1; or __saklasak_at delete-history 1; or __saklasak_at empty 1' -a '(__saklasak_histories)'
-complete -c saklasak -n '__saklasak_is backup-item; and not __saklasak_at backup-item 1' -a '(__saklasak_other_histories)'
+complete -c saklasak -n '__saklasak_at switch-history 1; or __saklasak_at backup-history 1; or __saklasak_at empty 1' -a '(__saklasak_histories)'
+complete -c saklasak -n '__saklasak_at rename-history 1; or __saklasak_at delete-history 1' -a '(__saklasak_named_histories)'
+complete -c saklasak -n '__saklasak_arg backup-item 2' -a '(__saklasak_other_histories)'
 complete -c saklasak -n '__saklasak_is list-histories' -l raw -d 'Names only'
 complete -c saklasak -n '__saklasak_is list-histories' -l counts -d 'With --raw: COUNT<TAB>NAME'
 complete -c saklasak -n '__saklasak_is backup-history' -l skip-images -d 'Do not copy images'

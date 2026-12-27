@@ -905,8 +905,11 @@ impl Store {
                 .min(i64::MAX as u64 / 4)
         });
         // A search needs the full text; a plain listing fetches only `want`
-        // characters, from the stored preview when it is long enough.
-        let chars: i64 = match (&q.contains, want) {
+        // characters, from the stored preview when it is long enough. So does
+        // a search for nothing, which every text matches: completions use it
+        // to list the text entries.
+        let sought = q.contains.as_deref().filter(|n| !n.is_empty());
+        let chars: i64 = match (sought, want) {
             (None, Some(n)) => n as i64,
             _ => -1,
         };
@@ -946,16 +949,16 @@ impl Store {
         let rows = stmt.query_map(
             params![h.id, chars, q.favourites, searching, q.images],
             |r| {
-                let text = text_prefix(r, 9, if searching { None } else { want })?;
+                let text = text_prefix(r, 9, if sought.is_some() { None } else { want })?;
                 entry_from_row(r, r.get::<_, i64>(8)? as u64, text)
             },
         )?;
 
-        let needle = q.contains.as_ref().map(|n| {
+        let needle = sought.map(|n| {
             if q.ignore_case {
                 fold_case(n)
             } else {
-                n.clone()
+                n.to_owned()
             }
         });
         let mut out = Vec::new();

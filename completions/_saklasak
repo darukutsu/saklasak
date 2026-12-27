@@ -6,14 +6,21 @@
 # Entry IDs, newest first, described by their previews.
 # Long flags among the arguments (e.g. --favourites) are passed to
 # `saklasak history`. _arguments also passes compadd options such as
-# `-J group`, which history would reject, so those are dropped.
+# `-J group`, which history would reject, so those are dropped. With --text,
+# only text entries: search matches text alone, and every text contains the
+# empty string.
 _saklasak_entries() {
   setopt localoptions extendedglob
-  local -a entries flags
+  local -a entries flags list
   local line
   flags=(${(M)@:#--[a-z]*})
+  list=(history)
+  if (( ${flags[(I)--text]} )); then
+    list=(search "''")     # quoted: _call_program evaluates its words
+    flags=(${flags:#--text})
+  fi
   # Rows are "ID: preview", with spaces after the colon aligning previews.
-  for line in "${(@f)$(_call_program entries saklasak history --preview-length 60 $flags 2>/dev/null)}"; do
+  for line in "${(@f)$(_call_program entries saklasak "${list[@]}" --preview-length 60 $flags 2>/dev/null)}"; do
     [[ -n $line ]] && entries+=("${line%%:*}:${${line#*:}##[[:blank:]]#}")
   done
   _describe -V -t entries 'entry' entries
@@ -22,13 +29,17 @@ _saklasak_entries() {
 # Names may hold colons, which _describe would take for a description, so
 # they go to compadd whole; no output gives no candidates. With --others,
 # the active history is left out: a substituted name matches literally,
-# so `a*` leaves `ab` in.
+# so `a*` leaves `ab` in. With --named, default is left out: it can be
+# neither renamed nor deleted.
 _saklasak_histories() {
   local -a histories expl
   histories=(${(f)"$(_call_program histories saklasak list-histories --raw 2>/dev/null)"})
   if (( ${@[(I)--others]} )); then
     local active=$(_call_program histories saklasak get-history 2>/dev/null)
     histories=(${histories:#$active})
+  fi
+  if (( ${@[(I)--named]} )); then
+    histories=(${histories:#default})
   fi
   _wanted histories expl 'history' compadd -a histories
 }
@@ -105,17 +116,17 @@ _saklasak() {
     add-image) _arguments ':image file:_files' ;;
     replace) _arguments ':entry:_saklasak_entries' ':text:' ;;
     replace-image) _arguments ':entry:_saklasak_entries' ':image file:_files' ;;
-    merge) _arguments '--sep[separator]:separator:' '*:entry:_saklasak_entries' ;;
+    merge) _arguments '--sep[separator]:separator:' '*:entry:_saklasak_entries --text' ;;
     fav|delete) _arguments '*:entry:_saklasak_entries' ;;
     unfav) _arguments '*:favourite:_saklasak_entries --favourites' ;;
     list-histories) _arguments '--raw[names only]' '--counts[with --raw, COUNT<TAB>NAME]' ;;
     switch-history) _arguments ':history:_saklasak_histories' ;;
-    rename-history) _arguments ':history:_saklasak_histories' '::new name:' ;;
+    rename-history) _arguments ':history:_saklasak_histories --named' '::new name:' ;;
     backup-item) _arguments ':entry:_saklasak_entries' ':destination history:_saklasak_histories --others' ;;
     backup-history)
       _arguments '--skip-images[do not copy images]' ':history:_saklasak_histories' '::new history name:' ;;
     empty) _arguments '--force[include favourites]' ':history:_saklasak_histories' ;;
-    delete-history) _arguments '--force[delete even with favourites]' ':history:_saklasak_histories' ;;
+    delete-history) _arguments '--force[delete even with favourites]' ':history:_saklasak_histories --named' ;;
     daemon) _arguments '(-v --verbose)'{-v,--verbose}'[log captures and skipped content]' ;;
     history-limit) _arguments ':entries per history:(100 250 500 1000)' ;;
     preview-length) _arguments ':characters:(off 80 160 320)' ;;
