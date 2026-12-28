@@ -196,6 +196,18 @@ try_saklasak() {
 	return 1
 }
 
+# Put entry $1 on the clipboard. select succeeds with a warning when it could
+# not change it, as with no daemon running: that is a failure here.
+select_entry() {
+	local output
+	if output=$(saklasak select "$1" 2>&1 >/dev/null); then
+		[[ $output ]] || return 0
+		Row= # the entry is now the top one
+	fi
+	Status=${output:-'saklasak select failed'}
+	return 1
+}
+
 # Check that program $1 is installed; if not, say so in Status.
 need() {
 	command -v "$1" >/dev/null && return
@@ -319,14 +331,8 @@ can_paste() {
 }
 
 paste_entry() {
-	local output
 	can_paste || return
-	# select succeeds with a warning when it could not change the clipboard,
-	# as with no daemon running: pasting then would paste something else.
-	if ! output=$(saklasak select "$1" 2>&1 >/dev/null) || [[ $output ]]; then
-		Status=${output:-'saklasak select failed'}
-		return 1
-	fi
+	select_entry "$1" || return # or something else would be pasted
 	State=quit
 	press_paste_keys
 }
@@ -633,9 +639,10 @@ read_picked() {
 # Return: put the picked entry on the clipboard, or add the typed text.
 accept_picked() {
 	if (( ${#Picked[@]} )); then
-		try_saklasak select "${Picked[-1]}"
+		select_entry "${Picked[-1]}"
 	elif [[ $Typed == *[![:space:]]* ]]; then
-		printf '%s' "$Typed" | try_saklasak add
+		# Not through a pipe: Status would be set in a subshell and lost.
+		try_saklasak add < <(printf '%s' "$Typed")
 	fi
 }
 
@@ -686,7 +693,7 @@ menu_history() {
 
 	State=quit
 	if (( code == 0 )); then
-		accept_picked
+		accept_picked || State=history # to show why
 		return
 	fi
 	(( code >= 10 )) || return # Escape

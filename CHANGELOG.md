@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   histories menu and pressing `Alt+D` deleted the active history,
   favourites included, without asking. A typed name is no longer read as
   an option when deleting or renaming.
+- `rofi-saklasak`: `Return` closed the menu without a word when it failed,
+  as on an entry removed while the menu was open or on text larger than
+  `max-entry-size`. So it did on picking an entry with the daemon stopped,
+  which left the clipboard unchanged. The menu now reopens and says why.
 
 ## [v0.8.0] - 2026-12-27
 
