@@ -428,7 +428,8 @@ pick_history() {
 			--delimiter '\t' --with-nth 2,3 --nth 2 --tabstop 1 \
 			--bind "${Keys[add]}:print-query" --bind "${Keys[histories]}:abort" \
 			--bind "${Keys[delete]}:execute($me _delete_history {s1})+$after" \
-			--bind "${Keys[edit]}:execute($me _rename_history {s1})+$after" \
+			--bind "${Keys[edit]}:execute($me _rename_history {s1})+transform($me _renamed_query)+$after" \
+			--bind "load:transform($me _renamed_row)" \
 			--height 40% --reverse)
 	# The last line is the picked row, or the typed name.
 	line=$(tail -n1 <<< "$out")
@@ -440,9 +441,16 @@ pick_history() {
 # the name as shown, the active one marked " *", separated by tabs. The mark
 # is not part of the name, which may itself end in " *"; names cannot
 # contain a tab. Only the name shown is searched (--nth), not the count.
+# After a rename, also note the new name's row for follow_renamed, while
+# writing the list: reading it again later could give other rows, as when
+# a history is added elsewhere in between.
 history_rows() {
-	local active rows=() row count name label width=1
+	local active rows=() row count name label width=1 renamed='' number=0
 	active=$(saklasak get-history)
+	if flag renamed; then
+		renamed=$(< "$State/renamed")
+		rm -f -- "$State/renamed"
+	fi
 	mapfile -t rows < <(saklasak list-histories --raw --counts)
 	# Counts right-aligned, as list-histories shows them.
 	for row in "${rows[@]}"; do
@@ -453,6 +461,8 @@ history_rows() {
 		count=${row%%$'\t'*} name=${row#*$'\t'}
 		label=$name
 		[[ $name == "$active" ]] && label+=' *'
+		(( ++number ))
+		[[ $name == "$renamed" ]] && printf 'pos(%d)' "$number" > "$State/follow"
 		printf '%s\t%*s \t%s\n' "$name" "$width" "$count" "$label"
 	done
 }
@@ -487,7 +497,23 @@ rename_history() {
 	[[ $old ]] || return
 	read -erp "Rename '$old' to: " -i "$old" new < /dev/tty || return
 	[[ $new && $new != "$old" ]] || return
-	try_saklasak rename-history -- "$old" "$new" && say "Renamed '$old' to '$new'"
+	try_saklasak rename-history -- "$old" "$new" || return
+	say "Renamed '$old' to '$new'"
+	printf '%s' "$new" > "$State/renamed" # for the picker to follow
+}
+
+# After a rename the histories are in another order. The old search would
+# match nothing, so that Enter created the old name again: clear it.
+clear_renamed_query() {
+	flag renamed && printf 'clear-query'
+}
+
+# Once the picker's list is loaded again, move to the renamed history: the
+# cursor's row may now hold another one, for the delete key to delete.
+follow_renamed() {
+	[[ -s $State/follow ]] || return
+	printf '%s' "$(< "$State/follow")"
+	rm -f -- "$State/follow"
 }
 
 go_to_history() {
@@ -567,6 +593,8 @@ internal() {
 		_histories)       pick_history ;;
 		_delete_history)  delete_history "$@" ;;
 		_rename_history)  rename_history "$@" ;;
+		_renamed_query)   clear_renamed_query ;;
+		_renamed_row)     follow_renamed ;;
 		_picker_header)   picker_header ;;
 		_history_rows)    history_rows ;;
 		_go)              go_to_history "$@" ;;

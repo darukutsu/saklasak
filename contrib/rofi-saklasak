@@ -612,7 +612,8 @@ delete_history() {
 rename_history() {
 	local old=$1 new
 	new=$(ask_text "${Prompt_Prefix}Rename: $old ❯" "$old") || return
-	[[ $new && $new != "$old" ]] && try_saklasak rename-history -- "$old" "$new"
+	[[ $new && $new != "$old" ]] && try_saklasak rename-history -- "$old" "$new" &&
+		Renamed=$new # for the menu to select: the order has changed
 }
 
 # ==================================================================== menus
@@ -740,7 +741,10 @@ menu_histories() {
 			active=$i
 			labels[i]+=' *'
 		fi
+		# Else the old row, maybe another history now, for Alt+D to delete.
+		[[ ${names[i]} == "$Renamed" ]] && Histories_Row=$i
 	done
+	Renamed=
 
 	key_args "${Histories_Actions[@]}"
 	message_args

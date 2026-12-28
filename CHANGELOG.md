@@ -21,6 +21,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   favourites view, the menu reopened on the first row, so pressing `Alt+D`
   again deleted the newest entry or the first history. It now stays on the
   last row.
+- `fzf-saklasak` and `rofi-saklasak`: renaming a history could leave the
+  cursor on another one, so that the delete key deleted it. The cursor now
+  follows the renamed history. `fzf-saklasak` also clears the search, which
+  no longer matched it, so that `Enter` created the old name again.
 
 ## [v0.8.0] - 2026-12-27
 
