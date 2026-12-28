@@ -767,8 +767,9 @@ menu_histories() {
 	State=histories
 	(( index >= 0 )) && Histories_Row=$index # to reopen the menu there
 	case $action in
-		delete)    delete_history "$name" ;;
-		edit)      rename_history "$name" ;;
+		# These two need a row: typed text that matches none is no history.
+		delete)    (( index >= 0 )) && delete_history "$name" ;;
+		edit)      (( index >= 0 )) && rename_history "$name" ;;
 		histories) State=history ;;
 	esac
 }

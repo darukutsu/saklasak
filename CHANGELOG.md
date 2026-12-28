@@ -14,6 +14,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   as on an entry removed while the menu was open or on text larger than
   `max-entry-size`. So it did on picking an entry with the daemon stopped,
   which left the clipboard unchanged. The menu now reopens and says why.
+- `rofi-saklasak`: in the histories menu, `Alt+E` on typed text matching no
+  history asked for a new name, then failed. Renaming and deleting now do
+  nothing unless a history is selected.
 
 ## [v0.8.0] - 2026-12-27
 
