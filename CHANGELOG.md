@@ -25,6 +25,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   cursor on another one, so that the delete key deleted it. The cursor now
   follows the renamed history. `fzf-saklasak` also clears the search, which
   no longer matched it, so that `Enter` created the old name again.
+- `fzf-saklasak`: after deleting a history found by searching, `Enter`
+  created an empty history named after the search. The search is now
+  cleared when no other history matches it.
+- `fzf-saklasak`: pressing `Enter` on an unchanged name when renaming a
+  history removed the spaces at its start and end.
 
 ## [v0.8.0] - 2026-12-27
 

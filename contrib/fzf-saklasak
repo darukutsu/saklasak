@@ -427,8 +427,8 @@ pick_history() {
 		fzf "${Fzf_Reset[@]}" --no-preview --print-query --prompt 'History ❯ ' --header "$(picker_header)" \
 			--delimiter '\t' --with-nth 2,3 --nth 2 --tabstop 1 \
 			--bind "${Keys[add]}:print-query" --bind "${Keys[histories]}:abort" \
-			--bind "${Keys[delete]}:execute($me _delete_history {s1})+$after" \
-			--bind "${Keys[edit]}:execute($me _rename_history {s1})+transform($me _renamed_query)+$after" \
+			--bind "${Keys[delete]}:execute($me _delete_history {s1})+transform($me _stale_query {q})+$after" \
+			--bind "${Keys[edit]}:execute($me _rename_history {s1})+transform($me _stale_query {q})+$after" \
 			--bind "load:transform($me _renamed_row)" \
 			--height 40% --reverse)
 	# The last line is the picked row, or the typed name.
@@ -483,29 +483,45 @@ delete_history() {
 		say "'$name' cannot be deleted"
 		return
 	fi
-	error=$(saklasak delete-history -- "$name" 2>&1 >/dev/null) && { say "Deleted '$name'"; return; }
+	error=$(saklasak delete-history -- "$name" 2>&1 >/dev/null) && { history_deleted "$name"; return; }
 	if [[ $error == *--force* ]] && confirm "'$name' has favourites. Delete it with them?"; then
-		try_saklasak delete-history --force -- "$name" && say "Deleted '$name'"
+		try_saklasak delete-history --force -- "$name" && history_deleted "$name"
 	elif [[ $error != *--force* ]]; then
 		say "${error:-saklasak delete-history failed}"
 	fi
+}
+
+history_deleted() {
+	say "Deleted '$1'"
+	: > "$State/deleted"
 }
 
 # Rename history $1, named exactly, asking for the new name.
 rename_history() {
 	local old=$1 new
 	[[ $old ]] || return
-	read -erp "Rename '$old' to: " -i "$old" new < /dev/tty || return
+	IFS= read -erp "Rename '$old' to: " -i "$old" new < /dev/tty || return
 	[[ $new && $new != "$old" ]] || return
 	try_saklasak rename-history -- "$old" "$new" || return
 	say "Renamed '$old' to '$new'"
 	printf '%s' "$new" > "$State/renamed" # for the picker to follow
 }
 
-# After a rename the histories are in another order. The old search would
-# match nothing, so that Enter created the old name again: clear it.
-clear_renamed_query() {
-	flag renamed && printf 'clear-query'
+# The search $1 that found a history since renamed or deleted may match nothing
+# now, so that Enter would create a history of that name: clear it. After a
+# delete only then: with other matches left, clearing it would put the cursor
+# on an unrelated history, for the next delete to remove.
+clear_stale_query() {
+	if flag deleted; then
+		rm -f -- "$State/deleted"
+		# Ask fzf, to match as the picker does. Go by its status:
+		# --print-query makes it print even with no match.
+		history_rows | fzf "${Fzf_Reset[@]}" --delimiter '\t' --with-nth 2,3 --nth 2 \
+			--filter "$1" > /dev/null && return
+	else
+		flag renamed || return # history_rows forgets it
+	fi
+	printf 'clear-query'
 }
 
 # Once the picker's list is loaded again, move to the renamed history: the
@@ -593,7 +609,7 @@ internal() {
 		_histories)       pick_history ;;
 		_delete_history)  delete_history "$@" ;;
 		_rename_history)  rename_history "$@" ;;
-		_renamed_query)   clear_renamed_query ;;
+		_stale_query)     clear_stale_query "$@" ;;
 		_renamed_row)     follow_renamed ;;
 		_picker_header)   picker_header ;;
 		_history_rows)    history_rows ;;
