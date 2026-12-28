@@ -17,6 +17,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `rofi-saklasak`: in the histories menu, `Alt+E` on typed text matching no
   history asked for a new name, then failed. Renaming and deleting now do
   nothing unless a history is selected.
+- `rofi-saklasak`: after deleting the last row, or unfavouriting it in the
+  favourites view, the menu reopened on the first row, so pressing `Alt+D`
+  again deleted the newest entry or the first history. It now stays on the
+  last row.
 
 ## [v0.8.0] - 2026-12-27
 

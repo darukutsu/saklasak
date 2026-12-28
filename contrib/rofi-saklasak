@@ -681,6 +681,9 @@ menu_history() {
 	local output code action
 
 	load_history
+	# The last row may be gone, as after deleting it: rofi would select the
+	# first one instead, for the next delete to remove.
+	(( Row < ${#IDs[@]} )) || Row=$(( ${#IDs[@]} - 1 ))
 	key_args "${History_Actions[@]}"
 	message_args "$(primary_line)"
 
@@ -741,6 +744,8 @@ menu_histories() {
 
 	key_args "${Histories_Actions[@]}"
 	message_args
+	# As in menu_history.
+	(( Histories_Row < ${#names[@]} )) || Histories_Row=$(( ${#names[@]} - 1 ))
 
 	output=$(history_rows |
 		rofi_menu -p "${Prompt_Prefix}Histories" -format 'i:s' \
