@@ -595,18 +595,18 @@ delete_history() {
 		Status="'$name' cannot be deleted"
 		return
 	fi
-	try_saklasak delete-history "$name" && return
+	try_saklasak delete-history -- "$name" && return
 
 	# saklasak refuses a history with favourites unless forced: ask first.
 	[[ $Status == *--force* ]] || return
 	Status=
-	confirm 'Delete with favourites?' "$name" && try_saklasak delete-history --force "$name"
+	confirm 'Delete with favourites?' "$name" && try_saklasak delete-history --force -- "$name"
 }
 
 rename_history() {
 	local old=$1 new
 	new=$(ask_text "${Prompt_Prefix}Rename: $old ❯" "$old") || return
-	[[ $new && $new != "$old" ]] && try_saklasak rename-history "$old" "$new"
+	[[ $new && $new != "$old" ]] && try_saklasak rename-history -- "$old" "$new"
 }
 
 # ==================================================================== menus

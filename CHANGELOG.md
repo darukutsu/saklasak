@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- `rofi-saklasak`: with rofi's negation turned off, typing `--force` in the
+  histories menu and pressing `Alt+D` deleted the active history,
+  favourites included, without asking. A typed name is no longer read as
+  an option when deleting or renaming.
+
 ## [v0.8.0] - 2026-12-27
 
 ### Added
