@@ -200,10 +200,9 @@ try_saklasak() {
 # not change it, as with no daemon running: that is a failure here.
 select_entry() {
 	local output
-	if output=$(saklasak select "$1" 2>&1 >/dev/null); then
-		[[ $output ]] || return 0
-		Row= # the entry is now the top one
-	fi
+	output=$(saklasak select "$1" 2>&1 >/dev/null) && [[ ! $output ]] && return
+	# It may have moved to the top all the same: the menu is to select it.
+	Selected=$1
 	Status=${output:-'saklasak select failed'}
 	return 1
 }
@@ -679,9 +678,15 @@ entry_action() {
 }
 
 menu_history() {
-	local output code action
+	local output code action i
 
 	load_history
+	if [[ $Selected ]]; then # after a failed selection
+		for i in "${!IDs[@]}"; do
+			[[ ${IDs[i]} == "$Selected" ]] && Row=$i
+		done
+		Selected=
+	fi
 	# The last row may be gone, as after deleting it: rofi would select the
 	# first one instead, for the next delete to remove.
 	(( Row < ${#IDs[@]} )) || Row=$(( ${#IDs[@]} - 1 ))
