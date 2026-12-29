@@ -46,7 +46,7 @@ for key in "${!Keys[@]}"; do Default_Keys[$key]=${Keys[$key]}; done
 for key in "${!Default_Keys[@]}"; do
 	[[ ${Keys[$key]+set} ]] || Keys[$key]=${Default_Keys[$key]}
 done
-unset key
+unset key Stdout
 
 State=${FZF_SAKLASAK_STATE:-}
 
@@ -80,12 +80,30 @@ take_message() {
 	rm -f -- "$State/message"
 }
 
-# Run saklasak; on failure keep its error as the message.
+# Run saklasak, its output going to Stdout if set; on failure keep its error
+# as the message.
 try_saklasak() {
 	local error
-	error=$(saklasak "$@" 2>&1 >/dev/null) && return
+	error=$(saklasak "$@" 2>&1 >"${Stdout:-/dev/null}") && return
 	say "${error:-saklasak $1 failed}"
 	return 1
+}
+
+# Run replace or merge, which print the ID of the entry holding the result.
+# Unless that is entry $1, which stays in place, it is now at the top: have
+# the cursor go there, or the delete key would delete another entry.
+follow_to_top() {
+	local stays=$1 status new
+	shift
+	Stdout=$State/id try_saklasak "$@"
+	status=$?
+	new=$(< "$State/id")
+	# A join is not shown in the favourites view, unless it was one already.
+	if [[ $new && $new != "$stays" ]] && { ! flag favourites ||
+		[[ $(saklasak history --favourites --preview-length 1 | head -n1) == "$new:"* ]]; }; then
+		printf 'first' > "$State/follow"
+	fi
+	return "$status"
 }
 
 start_daemon() {
@@ -300,7 +318,7 @@ edit() {
 	if [[ $(tr -d '[:space:]' < "$file" | wc -c) -eq 0 ]]; then
 		try_saklasak delete "$id" && say "Emptied, so deleted"
 	elif ! cmp -s -- "$orig" "$file"; then
-		try_saklasak replace "$id" < "$file"
+		follow_to_top "$id" replace "$id" < "$file"
 	fi
 	rm -f -- "$file" "$orig"
 }
@@ -318,7 +336,7 @@ toggle_fav() {
 
 join_entries() {
 	(( $# >= 2 )) || { say 'Mark at least two entries to join'; return; }
-	try_saklasak merge "$@"
+	follow_to_top '' merge "$@"
 }
 
 # Diff two or three entries: in Editor when it is a vim, else two with diff.
@@ -429,7 +447,7 @@ pick_history() {
 			--bind "${Keys[add]}:print-query" --bind "${Keys[histories]}:abort" \
 			--bind "${Keys[delete]}:execute($me _delete_history {s1})+transform($me _stale_query {q})+$after" \
 			--bind "${Keys[edit]}:execute($me _rename_history {s1})+transform($me _stale_query {q})+$after" \
-			--bind "load:transform($me _renamed_row)" \
+			--bind "load:transform($me _follow)" \
 			--height 40% --reverse)
 	# The last line is the picked row, or the typed name.
 	line=$(tail -n1 <<< "$out")
@@ -441,7 +459,7 @@ pick_history() {
 # the name as shown, the active one marked " *", separated by tabs. The mark
 # is not part of the name, which may itself end in " *"; names cannot
 # contain a tab. Only the name shown is searched (--nth), not the count.
-# After a rename, also note the new name's row for follow_renamed, while
+# After a rename, also note the new name's row for follow, while
 # writing the list: reading it again later could give other rows, as when
 # a history is added elsewhere in between.
 history_rows() {
@@ -524,9 +542,9 @@ clear_stale_query() {
 	printf 'clear-query'
 }
 
-# Once the picker's list is loaded again, move to the renamed history: the
-# cursor's row may now hold another one, for the delete key to delete.
-follow_renamed() {
+# Once a list is loaded again, move where an action asked: to a renamed
+# history, or to the entry now at the top.
+follow() {
 	[[ -s $State/follow ]] || return
 	printf '%s' "$(< "$State/follow")"
 	rm -f -- "$State/follow"
@@ -610,7 +628,7 @@ internal() {
 		_delete_history)  delete_history "$@" ;;
 		_rename_history)  rename_history "$@" ;;
 		_stale_query)     clear_stale_query "$@" ;;
-		_renamed_row)     follow_renamed ;;
+		_follow)          follow ;;
 		_picker_header)   picker_header ;;
 		_history_rows)    history_rows ;;
 		_go)              go_to_history "$@" ;;
@@ -675,6 +693,7 @@ main() {
 	binds=(
 		--bind "start:unbind(change)"
 		--bind "change:reload($me _list {q})"
+		--bind "load:transform($me _follow)"
 		--bind "enter:become($me _accept {q} {1})"
 		--bind "${Keys[add]}:become($me _accept {q})"
 		--bind "${Keys[edit]}:execute($me _edit {1})+$refresh"

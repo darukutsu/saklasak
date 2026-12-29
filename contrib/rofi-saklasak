@@ -58,7 +58,7 @@ for key in "${!Keys[@]}"; do Default_Keys[$key]=${Keys[$key]}; done
 for key in "${!Default_Keys[@]}"; do
 	[[ ${Keys[$key]+set} ]] || Keys[$key]=${Default_Keys[$key]}
 done
-unset key
+unset key Stdout
 (( ${#Diff[@]} )) || Diff=("${Editor[@]}" -d)
 
 Script=${0##*/}
@@ -188,12 +188,23 @@ ask_text() {
 
 # ======================================================== saklasak helpers
 
-# Run saklasak quietly. If it fails, keep its error in Status.
+# Run saklasak quietly, its output going to Stdout if set. If it fails, keep
+# its error in Status.
 try_saklasak() {
 	local error
-	error=$(saklasak "$@" 2>&1 >/dev/null) && return
+	error=$(saklasak "$@" 2>&1 >"${Stdout:-/dev/null}") && return
 	Status=${error:-"saklasak $1 failed"}
 	return 1
+}
+
+# Run replace or merge, which print the ID of the entry holding the result:
+# the menu is to select it, as it may have moved to the top.
+follow_saklasak() {
+	local status
+	Stdout=$Work/id try_saklasak "$@"
+	status=$?
+	Selected=$(< "$Work/id")
+	return "$status"
 }
 
 # Put entry $1 on the clipboard. select succeeds with a warning when it could
@@ -395,7 +406,7 @@ edit_entry() {
 	if [[ $(tr -d '[:space:]' < "$file" | wc -c) -eq 0 ]]; then
 		try_saklasak delete "$id" # emptied: delete it
 	elif ! cmp -s -- "$orig" "$file"; then
-		try_saklasak replace "$id" < "$file"
+		follow_saklasak replace "$id" < "$file"
 	fi
 	rm -f -- "$file" "$orig"
 }
@@ -429,7 +440,7 @@ join_entries() {
 		Status='Mark at least two entries to join'
 		return
 	fi
-	try_saklasak merge "$@"
+	follow_saklasak merge "$@"
 }
 
 diff_entries() {
@@ -681,7 +692,7 @@ menu_history() {
 	local output code action i
 
 	load_history
-	if [[ $Selected ]]; then # after a failed selection
+	if [[ $Selected ]]; then # an entry that may have moved
 		for i in "${!IDs[@]}"; do
 			[[ ${IDs[i]} == "$Selected" ]] && Row=$i
 		done
