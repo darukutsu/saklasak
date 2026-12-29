@@ -39,6 +39,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Copying something while the daemon was still saving the previous copy could
   lose the new one: the daemon took the clipboard back with the older content,
   and the newer one never reached the history.
+- Multiline text copied from GTK 3 applications on X11 was stored with CRLF
+  line endings instead of the original ones, so the same text copied from
+  another application became a second entry.
 
 ## [v0.8.0] - 2026-12-27
 

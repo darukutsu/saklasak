@@ -180,7 +180,12 @@ pub fn choose(types: &[String], policy: &Policy, hint_checked: bool) -> Choice {
     if has(KDE_PASSWORD_HINT) && !hint_checked {
         return Choice::CheckHint(KDE_PASSWORD_HINT);
     }
-    // UTF-8 text first, by the spelling offered: that is the name to ask for.
+    // UTF8_STRING before the MIME type: GTK 3 on X11 ends the lines of the
+    // latter with CRLF, whatever was copied.
+    if has("UTF8_STRING") {
+        return Choice::Text("UTF8_STRING".into());
+    }
+    // Then UTF-8 text by the spelling offered: that is the name to ask for.
     if let Some(t) = types.iter().find(|t| is_utf8_text(t)) {
         return Choice::Text(t.clone());
     }
@@ -432,6 +437,12 @@ mod tests {
         // Another charset is not UTF-8.
         let t = types(&["text/plain;charset=iso-8859-1"]);
         assert_eq!(choose(&t, &ALL, false), Choice::Nothing);
+    }
+
+    #[test]
+    fn prefers_utf8_string_to_the_mime_type() {
+        let t = types(&["text/plain;charset=utf-8", "UTF8_STRING", "text/plain"]);
+        assert_eq!(choose(&t, &ALL, false), Choice::Text("UTF8_STRING".into()));
     }
 
     #[test]
