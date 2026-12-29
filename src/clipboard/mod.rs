@@ -25,6 +25,13 @@ const KDE_PASSWORD_HINT: &str = "x-kde-passwordManagerHint";
 /// Marks concealed content (passwords) when present at all.
 const CONCEALED_TYPE: &str = "application/x-nspasteboard-concealed-type";
 
+/// Types file managers offer for copied or cut files.
+const FILE_TYPES: &[&str] = &[
+    "x-special/gnome-copied-files",
+    "application/x-kde-cutselection",
+    "text/uri-list",
+];
+
 /// Text targets, most preferred first. X11 atoms and MIME types mix freely
 /// because XWayland and native clients offer both.
 const TEXT_TYPES: &[&str] = &[
@@ -124,6 +131,7 @@ pub trait Backend {
     /// Publish to the clipboard in answer to the change [`Backend::after_poll`]
     /// last reported, unless it has changed again since: saving that change
     /// takes time, and taking over regardless would discard a newer copy.
+    /// Files are left with their owner too: see [`offers_files`].
     fn keep(&mut self, clip: &Clip) -> Result<()> {
         self.publish(clip, false)
     }
@@ -201,6 +209,13 @@ pub fn choose(types: &[String], policy: &Policy, hint_checked: bool) -> Choice {
         }
     }
     Choice::Nothing
+}
+
+/// Whether content of these types is copied or cut files. It is recorded as
+/// text, but left with its owner: taking over would offer only the text, and
+/// the files could no longer be pasted.
+pub fn offers_files(types: &[String]) -> bool {
+    types.iter().any(|t| FILE_TYPES.contains(&t.as_str()))
 }
 
 /// Whether `t` is `text/plain;charset=utf-8` in any of the spellings MIME

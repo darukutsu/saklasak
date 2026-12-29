@@ -21,8 +21,13 @@ pub trait Display {
     fn paste(&self, env: &Env, mime: &str) -> Option<Vec<u8>>;
     /// Types offered by the current clipboard owner.
     fn types(&self, env: &Env) -> Vec<String>;
+    /// Own the clipboard with `text`, also offering `value` as `kind`.
+    fn offer_with(&self, text: &str, kind: &str, value: &str) -> SecretSource;
+
     /// Own the clipboard with `text`, marked by a password-manager hint.
-    fn offer_secret(&self, text: &str, hint: &str) -> SecretSource;
+    fn offer_secret(&self, text: &str, hint: &str) -> SecretSource {
+        self.offer_with(text, "x-kde-passwordManagerHint", hint)
+    }
 
     /// Paste the primary selection as text; `None` when nothing owns it.
     fn paste_primary(&self, env: &Env) -> Option<String>;
@@ -205,8 +210,8 @@ impl Display for Xvfb {
             .collect()
     }
 
-    fn offer_secret(&self, text: &str, hint: &str) -> SecretSource {
-        SecretSource::x11(&self.display, text, hint)
+    fn offer_with(&self, text: &str, kind: &str, value: &str) -> SecretSource {
+        SecretSource::x11(&self.display, text, kind, value)
     }
 }
 
@@ -327,7 +332,7 @@ impl Display for Sway {
             .collect()
     }
 
-    fn offer_secret(&self, text: &str, hint: &str) -> SecretSource {
-        SecretSource::wayland(self.socket_path(), text, hint)
+    fn offer_with(&self, text: &str, kind: &str, value: &str) -> SecretSource {
+        SecretSource::wayland(self.socket_path(), text, kind, value)
     }
 }

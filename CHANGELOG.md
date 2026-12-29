@@ -42,6 +42,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Multiline text copied from GTK 3 applications on X11 was stored with CRLF
   line endings instead of the original ones, so the same text copied from
   another application became a second entry.
+- Files copied or cut in a file manager could not be pasted while the daemon
+  was running: it took over the clipboard, offering only their paths as text.
+  The paths are still recorded, but the file manager now keeps the clipboard.
 
 ## [v0.8.0] - 2026-12-27
 

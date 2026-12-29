@@ -83,6 +83,8 @@ pub struct X11 {
     check_owner: bool,
     /// Server time of the clipboard change last reported.
     changed_at: Timestamp,
+    /// That change offered files, which keep() leaves with their owner.
+    holds_files: bool,
     /// Largest property chunk sent in one request.
     chunk: usize,
     atom_cache: HashMap<String, Atom>,
@@ -137,6 +139,7 @@ impl X11 {
             deferred: VecDeque::new(),
             check_owner: true,
             changed_at: CURRENT_TIME,
+            holds_files: false,
             chunk,
             atom_cache: HashMap::new(),
             name_cache: HashMap::new(),
@@ -304,6 +307,7 @@ impl X11 {
         for chunk in targets.as_chunks::<4>().0 {
             types.push(self.atom_name(u32::from_ne_bytes(*chunk))?);
         }
+        self.holds_files = super::offers_files(&types);
         capture(&types, policy, |name, max| {
             let atom = self.atom(name)?;
             self.convert(win, atom, time, max, deadline)
@@ -486,6 +490,7 @@ impl X11 {
                     // Our own publish.
                 } else if n.owner == NONE {
                     self.changed_at = n.selection_timestamp;
+                    self.holds_files = false;
                     out.push(Event::Emptied);
                 } else if policy.capture {
                     self.changed_at = n.selection_timestamp;
@@ -550,6 +555,7 @@ impl Backend for X11 {
                 .reply()?
                 .owner;
             if owner == NONE {
+                self.holds_files = false;
                 out.push(Event::Emptied);
             } else if owner != self.window && policy.capture {
                 match self.capture(CURRENT_TIME, policy) {
@@ -601,6 +607,9 @@ impl Backend for X11 {
     }
 
     fn keep(&mut self, clip: &Clip) -> Result<()> {
+        if self.holds_files {
+            return Ok(());
+        }
         let owned = self.offer(clip, self.changed_at)?;
         let selection = self.atoms.CLIPBOARD;
         // Dated as the copy being kept: if the clipboard has changed since,

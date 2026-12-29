@@ -29,8 +29,8 @@ impl Display for WithProtocol {
     fn types(&self, env: &common::Env) -> Vec<String> {
         self.sway.types(env)
     }
-    fn offer_secret(&self, text: &str, hint: &str) -> common::secret::SecretSource {
-        self.sway.offer_secret(text, hint)
+    fn offer_with(&self, text: &str, kind: &str, value: &str) -> common::secret::SecretSource {
+        self.sway.offer_with(text, kind, value)
     }
 }
 

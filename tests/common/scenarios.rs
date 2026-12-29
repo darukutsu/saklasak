@@ -17,6 +17,7 @@ macro_rules! scenario_tests {
             startup_publishes_newest_entry,
             startup_captures_existing_content,
             a_copy_during_a_save_is_kept,
+            copied_files_stay_with_their_owner,
             capture_survives_source_exit,
             duplicate_moves_to_top_and_keeps_id,
             large_text_round_trip,
@@ -286,6 +287,22 @@ pub fn sensitive_content_is_skipped(d: &dyn Display) {
     drop(secret);
     wait_clipboard(d, &env, "before");
     assert_eq!(env.previews(), ["before"]);
+}
+
+/// Copied files are recorded by their path, but the file manager keeps the
+/// clipboard: only it can offer the files.
+pub fn copied_files_stay_with_their_owner(d: &dyn Display) {
+    let env = env(d);
+    let _daemon = env.daemon();
+    let list = "x-special/gnome-copied-files";
+    let manager = d.offer_with("/tmp/a.txt", list, "copy\nfile:///tmp/a.txt");
+    wait_newest(&env, "/tmp/a.txt");
+    settle();
+    assert!(d.types(&env).iter().any(|t| t == list));
+
+    // Once it is gone, the path is restored as text.
+    drop(manager);
+    wait_clipboard(d, &env, "/tmp/a.txt");
 }
 
 pub fn non_secret_hint_is_captured(d: &dyn Display) {

@@ -5,8 +5,10 @@ A lightweight clipboard history manager for X11 and Wayland, inspired by
 images in SQLite; the `saklasak` command browses, searches and edits the
 history from the terminal or from scripts.
 
-- **Keeps the clipboard alive.** After every copy the daemon takes ownership
+- **Keeps the clipboard alive.** After a copy the daemon takes ownership
   of the content, so it can still be pasted after the source app exits.
+  Copied files are the exception: they are left with the file manager, and
+  can be pasted as files only while it is running.
 - **No duplicates.** Copying something already in the history moves that
   entry to the top (its ID stays the same).
 - **Text and images.** Images are stored as files; the database holds only
@@ -185,7 +187,9 @@ Set `SAKLASAK_BACKEND=x11` or `wayland` to choose the backend yourself, and
   stored incomplete.
 - **Rich formats.** When it takes ownership, saklasak offers the text or the
   image it stored. Extra formats such as `text/html` from a browser are not
-  kept.
+  kept. Copied files are recorded as text: after the file manager exits, or
+  when you pick the entry from history, pasting gives that text, not the
+  file.
 
 `SAKLASAK_DATA_DIR` and `SAKLASAK_SOCKET` override the default locations.
 
