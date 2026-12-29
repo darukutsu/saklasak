@@ -237,6 +237,29 @@ impl Wayland {
         drop(writer);
         read_pipe(reader, deadline, max)
     }
+
+    /// Take the selection, and the primary one too when `primary` is set.
+    fn offer(&mut self, payload: Payload, primary: bool) -> Result<()> {
+        let mut types = payload.types.clone();
+        types.push(OWN_MARKER.to_string());
+        let qh = self.queue.handle();
+        let control = self.state.control.as_mut().unwrap();
+        control.publish(&types, &qh);
+        if primary {
+            if control.publish_primary(&types, &qh) {
+                self.state.primary_payload = Some(payload.clone());
+            } else if !std::mem::replace(&mut self.warned_no_primary, true) {
+                log!(
+                    "saklasak: the compositor's {} lacks primary selection support; \
+                     set-primary has no effect",
+                    self.protocol
+                );
+            }
+        }
+        self.state.payload = Some(payload);
+        self.queue.flush()?;
+        Ok(())
+    }
 }
 
 impl Backend for Wayland {
@@ -252,7 +275,8 @@ impl Backend for Wayland {
             if let Some(guard) = self.queue.prepare_read() {
                 let fd = guard.connection_fd().as_raw_fd();
                 self.guard = Some(guard);
-                return Ok((fd, false));
+                // keep() may have dispatched a change still to be reported.
+                return Ok((fd, self.state.pending.is_some()));
             }
         }
     }
@@ -294,26 +318,22 @@ impl Backend for Wayland {
     }
 
     fn publish(&mut self, clip: &Clip, primary: bool) -> Result<()> {
+        self.offer(Payload::new(clip), primary)
+    }
+
+    fn keep(&mut self, clip: &Clip) -> Result<()> {
+        // Prepared before the check: for a large entry this takes long enough
+        // for another copy to arrive.
         let payload = Payload::new(clip);
-        let mut types = payload.types.clone();
-        types.push(OWN_MARKER.to_string());
-        let qh = self.queue.handle();
-        let control = self.state.control.as_mut().unwrap();
-        control.publish(&types, &qh);
-        if primary {
-            if control.publish_primary(&types, &qh) {
-                self.state.primary_payload = Some(payload.clone());
-            } else if !std::mem::replace(&mut self.warned_no_primary, true) {
-                log!(
-                    "saklasak: the compositor's {} lacks primary selection support; \
-                     set-primary has no effect",
-                    self.protocol
-                );
-            }
+        // Data control cannot make the request conditional, so hear of any
+        // newer selection first. One made after this can still be replaced.
+        self.queue
+            .roundtrip(&mut self.state)
+            .context("lost the Wayland connection")?;
+        if self.state.pending.is_some() {
+            return Ok(());
         }
-        self.state.payload = Some(payload);
-        self.queue.flush()?;
-        Ok(())
+        self.offer(payload, false)
     }
 
     fn clear(&mut self) -> Result<()> {

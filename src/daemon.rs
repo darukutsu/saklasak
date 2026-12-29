@@ -175,7 +175,7 @@ impl Daemon {
                         // Own the content so it survives the source app. The
                         // primary selection is left alone: copying in an app
                         // should not replace what is highlighted.
-                        self.backend.publish(&clip, false)?;
+                        self.backend.keep(&clip)?;
                         crate::db::maybe_incremental_vacuum(&self.store.conn)?;
                     }
                 }
@@ -183,7 +183,7 @@ impl Daemon {
             Event::Ignored(why) => verbose!("skipped: {why}"),
             Event::Emptied => {
                 if !self.store.settings()?.paused {
-                    self.publish_newest(false)?;
+                    self.publish_newest(None)?;
                 }
             }
         }
@@ -194,16 +194,21 @@ impl Daemon {
     /// also as the primary selection when `primary` is set and the entry is
     /// text. Middle-click pastes into text fields and terminals, so an image
     /// there would only replace the highlighted text with nothing to paste.
-    fn publish_newest(&mut self, primary: bool) -> Result<()> {
+    /// `None` answers a clipboard change: a newer copy is then left in place
+    /// (see [`Backend::keep`]).
+    fn publish_newest(&mut self, primary: Option<bool>) -> Result<()> {
         let h = self.store.active_history()?;
         if let Some(id) = self.store.top(&h)? {
             let clip = self.store.content(id)?;
-            let primary = primary && matches!(clip, Clip::Text(_));
-            self.backend.publish(&clip, primary)?;
+            let as_primary = primary == Some(true) && matches!(clip, Clip::Text(_));
+            match primary {
+                Some(_) => self.backend.publish(&clip, as_primary)?,
+                None => self.backend.keep(&clip)?,
+            }
             verbose!(
                 "published entry {id} from history '{}'{}",
                 h.name,
-                if primary { " (and as primary)" } else { "" }
+                if as_primary { " (and as primary)" } else { "" }
             );
         }
         Ok(())
@@ -254,7 +259,7 @@ impl Daemon {
             // whether it also becomes the primary selection.
             Request::Sync => {
                 let primary = self.store.settings()?.set_primary;
-                self.publish_newest(primary)?
+                self.publish_newest(Some(primary))?
             }
             // Sent when a command left the active history empty, as read
             // before sending: content stored since, and published by its own

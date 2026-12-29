@@ -81,6 +81,8 @@ pub struct X11 {
     deferred: VecDeque<XEvent>,
     /// Check the current owner on the next dispatch (set at startup).
     check_owner: bool,
+    /// Server time of the clipboard change last reported.
+    changed_at: Timestamp,
     /// Largest property chunk sent in one request.
     chunk: usize,
     atom_cache: HashMap<String, Atom>,
@@ -134,6 +136,7 @@ impl X11 {
             incr: Vec::new(),
             deferred: VecDeque::new(),
             check_owner: true,
+            changed_at: CURRENT_TIME,
             chunk,
             atom_cache: HashMap::new(),
             name_cache: HashMap::new(),
@@ -318,6 +321,20 @@ impl X11 {
         }
     }
 
+    /// What to serve for `clip`, owned since `time`.
+    fn offer(&mut self, clip: &Clip, time: Timestamp) -> Result<Owned> {
+        let payload = Payload::new(clip);
+        let mut targets = Vec::with_capacity(payload.types.len());
+        for t in &payload.types {
+            targets.push(self.atom(t)?);
+        }
+        Ok(Owned {
+            payload,
+            targets,
+            time,
+        })
+    }
+
     /// Become the owner of `selection` and check that it worked.
     fn take(&mut self, selection: Atom, time: Timestamp) -> Result<()> {
         self.conn
@@ -468,8 +485,10 @@ impl X11 {
                 if n.owner == self.window {
                     // Our own publish.
                 } else if n.owner == NONE {
+                    self.changed_at = n.selection_timestamp;
                     out.push(Event::Emptied);
                 } else if policy.capture {
+                    self.changed_at = n.selection_timestamp;
                     match self.capture(n.selection_timestamp, policy) {
                         Ok(event) => out.push(event),
                         Err(e) => log!("saklasak: cannot read the clipboard: {e:#}"),
@@ -523,6 +542,8 @@ impl Backend for X11 {
     fn after_poll(&mut self, _readable: bool, policy: &Policy) -> Result<Vec<Event>> {
         let mut out = Vec::new();
         if std::mem::take(&mut self.check_owner) {
+            // Taken before looking: any later copy is newer than this.
+            self.changed_at = self.server_time()?;
             let owner = self
                 .conn
                 .get_selection_owner(self.atoms.CLIPBOARD)?
@@ -537,8 +558,10 @@ impl Backend for X11 {
                 }
             }
         }
-        // Drain everything buffered: poll() only reports new socket data.
-        loop {
+        // Drain what is buffered, as poll() only reports new socket data, but
+        // stop at a change: keep() answers the last one reported. The rest
+        // waits in `deferred`, so before_poll() does not sleep on it.
+        while out.is_empty() {
             let ev = match self.deferred.pop_front() {
                 Some(ev) => ev,
                 None => match self
@@ -557,18 +580,9 @@ impl Backend for X11 {
     }
 
     fn publish(&mut self, clip: &Clip, primary: bool) -> Result<()> {
-        let payload = Payload::new(clip);
-        let mut targets = Vec::with_capacity(payload.types.len());
-        for t in &payload.types {
-            targets.push(self.atom(t)?);
-        }
         let time = self.server_time()?;
+        let owned = self.offer(clip, time)?;
         self.take(self.atoms.CLIPBOARD, time)?;
-        let owned = Owned {
-            payload,
-            targets,
-            time,
-        };
         if primary {
             // The clipboard is what matters; a lost primary only gets logged.
             match self.take(AtomEnum::PRIMARY.into(), time) {
@@ -583,6 +597,19 @@ impl Backend for X11 {
             }
         }
         self.clipboard = Some(owned);
+        Ok(())
+    }
+
+    fn keep(&mut self, clip: &Clip) -> Result<()> {
+        let owned = self.offer(clip, self.changed_at)?;
+        let selection = self.atoms.CLIPBOARD;
+        // Dated as the copy being kept: if the clipboard has changed since,
+        // the server ignores this without an error, so check who owns it.
+        self.conn
+            .set_selection_owner(self.window, selection, owned.time)?;
+        if self.conn.get_selection_owner(selection)?.reply()?.owner == self.window {
+            self.clipboard = Some(owned);
+        }
         Ok(())
     }
 

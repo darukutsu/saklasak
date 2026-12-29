@@ -36,6 +36,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   cleared when no other history matches it.
 - `fzf-saklasak`: pressing `Enter` on an unchanged name when renaming a
   history removed the spaces at its start and end.
+- Copying something while the daemon was still saving the previous copy could
+  lose the new one: the daemon took the clipboard back with the older content,
+  and the newer one never reached the history.
 
 ## [v0.8.0] - 2026-12-27
 

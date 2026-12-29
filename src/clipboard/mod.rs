@@ -114,12 +114,19 @@ pub trait Backend {
     /// whether events already read from it still wait, so poll must not block.
     fn before_poll(&mut self) -> Result<(std::os::fd::RawFd, bool)>;
     /// Handle input after poll; `readable` tells whether the fd was ready.
-    /// Returns the clipboard changes found.
+    /// Returns the clipboard changes found. To take over one with
+    /// [`Backend::keep`], act on it before calling this again.
     fn after_poll(&mut self, readable: bool, policy: &Policy) -> Result<Vec<Event>>;
     /// Take ownership of the clipboard with this content, and of the
     /// primary selection too when `primary` is set. Without it, a primary
     /// selection saklasak already owns keeps its content.
     fn publish(&mut self, clip: &Clip, primary: bool) -> Result<()>;
+    /// Publish to the clipboard in answer to the change [`Backend::after_poll`]
+    /// last reported, unless it has changed again since: saving that change
+    /// takes time, and taking over regardless would discard a newer copy.
+    fn keep(&mut self, clip: &Clip) -> Result<()> {
+        self.publish(clip, false)
+    }
     /// Give up the clipboard and the primary selection, where saklasak
     /// owns them.
     fn clear(&mut self) -> Result<()>;

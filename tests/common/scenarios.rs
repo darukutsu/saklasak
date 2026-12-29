@@ -16,6 +16,7 @@ macro_rules! scenario_tests {
         $crate::scenario_tests!($setup;
             startup_publishes_newest_entry,
             startup_captures_existing_content,
+            a_copy_during_a_save_is_kept,
             capture_survives_source_exit,
             duplicate_moves_to_top_and_keeps_id,
             large_text_round_trip,
@@ -64,6 +65,27 @@ fn wait_newest(env: &Env, preview: &str) {
 /// something did not happen.
 fn settle() {
     std::thread::sleep(std::time::Duration::from_millis(400));
+}
+
+/// A copy made while the one before it is still being saved is not replaced
+/// by that one.
+pub fn a_copy_during_a_save_is_kept(d: &dyn Display) {
+    let env = env(d);
+    env.add("seed");
+    let _daemon = env.daemon();
+    wait_clipboard(d, &env, "seed");
+    // Holding the write lock keeps the daemon saving.
+    let db = rusqlite::Connection::open(env.dir.path().join("data/saklasak.db")).unwrap();
+    db.execute_batch("BEGIN IMMEDIATE").unwrap();
+    let _first = d.copy(&env, b"first", TEXT);
+    settle();
+    let _second = d.copy(&env, b"second", TEXT);
+    settle();
+    db.execute_batch("COMMIT").unwrap();
+
+    wait_newest(&env, "second");
+    assert_eq!(env.previews(), ["second", "first", "seed"]);
+    wait_clipboard(d, &env, "second");
 }
 
 pub fn startup_publishes_newest_entry(d: &dyn Display) {
