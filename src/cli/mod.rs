@@ -57,7 +57,7 @@ pub fn run() -> Result<std::process::ExitCode> {
             return Ok(std::process::ExitCode::SUCCESS);
         }
         Some(lexopt::Arg::Long("version")) => {
-            outln!("saklasak {}", env!("CARGO_PKG_VERSION"))?;
+            outln!("saklasak {}", env!("SAKLASAK_VERSION"))?;
             return Ok(std::process::ExitCode::SUCCESS);
         }
         Some(other) => return Err(other.unexpected().into()),

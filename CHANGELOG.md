@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- `saklasak --version` also shows the commit when built from a git checkout
+  that is not the release, as `0.8.0 (v0.8.0-3-g1a2b3c4)`.
+
 ### Fixed
 - `rofi-saklasak`: with rofi's negation turned off, typing `--force` in the
   histories menu and pressing `Alt+D` deleted the active history,
