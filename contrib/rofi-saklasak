@@ -17,7 +17,8 @@
 # ================================================================ settings
 # Override any of these in ${XDG_CONFIG_HOME:-~/.config}/saklasak/rofi.conf
 
-Rofi_Opts=(-i -l 10 -theme-str 'window {width: 60%;}')
+Theme="${XDG_CONFIG_HOME:-$HOME/.config}/rofi/config.rasi"
+Rofi_Opts=(-i -l 10)
 Prompt_Prefix=' '
 Ballot='✅ '                                      # marks a marked entry ()
 # Runs a command in a new terminal when followed by one. Empty: $TERMINAL -e,
@@ -121,7 +122,7 @@ in_terminal() {
 
 # rofi in dmenu mode with the common options.
 rofi_menu() {
-	rofi -dmenu "${Rofi_Opts[@]}" "$@"
+	rofi -dmenu "${Rofi_Opts[@]}" -theme "$Theme" "$@"
 }
 
 # Print one row per argument. No arguments: no output, not an empty row.
@@ -307,6 +308,63 @@ primary_line() {
 	text=${text//[[:space:]]/ }           # all on one line
 	text=${text:0:Primary_Length}         # characters, where printf counts bytes
 	printf '<span color="%s"> primary: %s</span>' "$Primary_Color" "$(escape_markup "$text")"
+}
+
+# saklasak settings on one line, tab-separated: <b>name</b>: value<TAB>...,
+# in the same gray as the primary, read live from `saklasak settings`
+# each time the menu opens.
+settings_message() {
+	local line name value out=
+	while IFS= read -r line; do
+		[[ $line ]] || continue
+		name=${line%%[[:space:]]*}; value=${line#* }
+		value=${value#"${value%%[![:space:]]*}"}
+		out+=$'\t'"<span color=\"$Primary_Color\"><b>$name</b>: $value</span>"
+	done < <(saklasak settings 2>/dev/null)
+	printf '%s' "${out#$'\t'}"
+}
+
+# All binds in 3 columns (N rows), padded to the widest cell in use.
+bind_message() {
+	local action desc pad len max=0 col=0 out=
+	set -- mark "$@" # mark is kb-accept-alt, not in History_Actions
+	for action in "$@"; do
+		desc=$(bind_short "$action")
+		len=$(( ${#Keys[$action]} + 2 + ${#desc} ))
+		(( len > max )) && max=$len
+	done
+	for action in "$@"; do
+		desc=$(bind_short "$action")
+		pad=$((max - ${#Keys[$action]} - 2 - ${#desc}))
+		(( col == 0 )) || out+=' '
+		out+="<b>${Keys[$action]}</b>: $desc"
+		(( col == 2 )) || out+="$(printf '%*s' "$pad" '')"
+		(( ++col == 3 )) && { col=0; out+=$'\n'; }
+	done
+	printf '%s' "${out%$'\n'}"
+}
+
+bind_short() {
+	case $1 in
+		mark)       printf 'Mark' ;;
+		clear)      printf 'Clear' ;;
+		toggle)     printf 'Capture' ;;
+		delete)     printf 'Delete' ;;
+		edit)       printf 'Edit' ;;
+		archive)    printf 'Archive' ;;
+		fav)        printf 'Favourite' ;;
+		backup)     printf 'Backup' ;;
+		histories)  printf 'Histories' ;;
+		paste)      printf 'Paste' ;;
+		qr)         printf 'QR' ;;
+		save)       printf 'Save' ;;
+		go_default) printf 'Default' ;;
+		go_archive) printf 'Archive' ;;
+		join)       printf 'Join' ;;
+		diff)       printf 'Diff' ;;
+		favourites) printf 'Favourites' ;;
+		*)          printf '%s' "$1" ;;
+	esac
 }
 
 # ====================================================== actions on entries
@@ -702,7 +760,18 @@ menu_history() {
 	# first one instead, for the next delete to remove.
 	(( Row < ${#IDs[@]} )) || Row=$(( ${#IDs[@]} - 1 ))
 	key_args "${History_Actions[@]}"
-	message_args "$(primary_line)"
+	# Primary (one line) first, then a blank line, then the settings and
+	# binds, each on one tab-separated line.
+	local primary settings
+	primary=$(primary_line)
+	settings=$(settings_message)
+	if [[ $primary ]]; then
+		message_args "$primary"$'\n\n'"$settings"$'\n\n'"$(bind_message "${History_Actions[@]}")"
+	elif [[ $settings ]]; then
+		message_args "$settings"$'\n\n'"$(bind_message "${History_Actions[@]}")"
+	else
+		message_args "$(bind_message "${History_Actions[@]}")"
+	fi
 
 	output=$(print_rows "${Labels[@]}" |
 		rofi_menu -p "$Prompt_Prefix$History${Favourites_Only:+ ★}" -format 'i:s' -selected-row "${Row:-0}" \
@@ -763,7 +832,7 @@ menu_histories() {
 	Renamed=
 
 	key_args "${Histories_Actions[@]}"
-	message_args
+	message_args "$(bind_message "${Histories_Actions[@]}")"
 	# As in menu_history.
 	(( Histories_Row < ${#names[@]} )) || Histories_Row=$(( ${#names[@]} - 1 ))
 
