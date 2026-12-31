@@ -17,7 +17,6 @@
 # ================================================================ settings
 # Override any of these in ${XDG_CONFIG_HOME:-~/.config}/saklasak/rofi.conf
 
-Theme="${XDG_CONFIG_HOME:-$HOME/.config}/rofi/config.rasi"
 Rofi_Opts=(-i -l 10)
 Prompt_Prefix=' '
 Ballot='✅ '                                      # marks a marked entry ()
@@ -38,15 +37,18 @@ Paste_Delay=0.2                                   # ydotool (KDE): seconds for t
 Primary_Length=90                                 # 0: do not show the primary
 Primary_Color='#868686'
 Status_Color='#868686'                            # status, right of the prompt
+# 0: bindings on F1; 1: bindings always, F1 line hidden.
+Always_Show_Help=0
 
-# Keys of each action.
+# Keys of each action, shown in the message bar with the action name.
+# help shows the key bindings.
 declare -A Keys=(
 	[clear]='Alt+c'      [toggle]='Alt+p'     [delete]='Alt+d'
 	[edit]='Alt+e'       [archive]='Alt+s'    [fav]='Alt+F'
 	[backup]='Alt+B'     [histories]='Alt+h'  [paste]='Alt+Return'
 	[qr]='Alt+q'         [save]='Alt+o'       [go_default]='Alt+1'
 	[go_archive]='Alt+2' [join]='Alt+j'       [diff]='Alt+i'
-	[favourites]='Alt+v' [mark]='Shift+Return,Alt+m'
+	[favourites]='Alt+v' [mark]='Shift+Return,Alt+m' [help]='F1'
 )
 
 Config=${XDG_CONFIG_HOME:-$HOME/.config}/saklasak/rofi.conf
@@ -68,9 +70,10 @@ Tmp=${XDG_RUNTIME_DIR:-/tmp}
 # The actions of each menu. rofi gets their keys as kb-custom-1, -2, ... in
 # this order. Rebinding kb-custom-1..10 also frees their default keys
 # (Alt+1..Alt+0), so Alt+1 and Alt+2 can be used in Keys.
+# help last, so kb-custom numbers don't shift.
 History_Actions=(clear toggle delete edit archive fav backup histories paste
-	qr save go_default go_archive join diff favourites)
-Histories_Actions=(delete edit histories)
+	qr save go_default go_archive join diff favourites help)
+Histories_Actions=(delete edit histories help)
 
 # ================================================================ terminal
 
@@ -122,7 +125,7 @@ in_terminal() {
 
 # rofi in dmenu mode with the common options.
 rofi_menu() {
-	rofi -dmenu "${Rofi_Opts[@]}" -theme "$Theme" "$@"
+	rofi -dmenu "${Rofi_Opts[@]}" "$@"
 }
 
 # Print one row per argument. No arguments: no output, not an empty row.
@@ -310,61 +313,34 @@ primary_line() {
 	printf '<span color="%s"> primary: %s</span>' "$Primary_Color" "$(escape_markup "$text")"
 }
 
-# saklasak settings on one line, tab-separated: <b>name</b>: value<TAB>...,
-# in the same gray as the primary, read live from `saklasak settings`
-# each time the menu opens.
-settings_message() {
-	local line name value out=
-	while IFS= read -r line; do
-		[[ $line ]] || continue
-		name=${line%%[[:space:]]*}; value=${line#* }
-		value=${value#"${value%%[![:space:]]*}"}
-		out+=$'\t'"<span color=\"$Primary_Color\"><b>$name</b>: $value</span>"
-	done < <(saklasak settings 2>/dev/null)
-	printf '%s' "${out#$'\t'}"
+# F1: show the bindings.
+show_help() {
+	Show_Help=1
 }
 
-# All binds in 3 columns (N rows), padded to the widest cell in use.
+# F1 on its own line.
+help_line() {
+	printf '<b>%s</b>: help' "${Keys[help]}"
+}
+
+# Binds in 3 columns. help is shown by help_line.
 bind_message() {
-	local action desc pad len max=0 col=0 out=
+	local action pad len max=0 col=0 out=
 	set -- mark "$@" # mark is kb-accept-alt, not in History_Actions
 	for action in "$@"; do
-		desc=$(bind_short "$action")
-		len=$(( ${#Keys[$action]} + 2 + ${#desc} ))
+		[[ $action == help ]] && continue
+		len=$(( ${#Keys[$action]} + 2 + ${#action} ))
 		(( len > max )) && max=$len
 	done
 	for action in "$@"; do
-		desc=$(bind_short "$action")
-		pad=$((max - ${#Keys[$action]} - 2 - ${#desc}))
+		[[ $action == help ]] && continue
+		pad=$((max - ${#Keys[$action]} - 2 - ${#action}))
 		(( col == 0 )) || out+=' '
-		out+="<b>${Keys[$action]}</b>: $desc"
+		out+="<b>${Keys[$action]}</b>: $action"
 		(( col == 2 )) || out+="$(printf '%*s' "$pad" '')"
 		(( ++col == 3 )) && { col=0; out+=$'\n'; }
 	done
 	printf '%s' "${out%$'\n'}"
-}
-
-bind_short() {
-	case $1 in
-		mark)       printf 'Mark' ;;
-		clear)      printf 'Clear' ;;
-		toggle)     printf 'Capture' ;;
-		delete)     printf 'Delete' ;;
-		edit)       printf 'Edit' ;;
-		archive)    printf 'Archive' ;;
-		fav)        printf 'Favourite' ;;
-		backup)     printf 'Backup' ;;
-		histories)  printf 'Histories' ;;
-		paste)      printf 'Paste' ;;
-		qr)         printf 'QR' ;;
-		save)       printf 'Save' ;;
-		go_default) printf 'Default' ;;
-		go_archive) printf 'Archive' ;;
-		join)       printf 'Join' ;;
-		diff)       printf 'Diff' ;;
-		favourites) printf 'Favourites' ;;
-		*)          printf '%s' "$1" ;;
-	esac
 }
 
 # ====================================================== actions on entries
@@ -718,6 +694,7 @@ accept_picked() {
 # Run an action on the whole history. Return 1 if it is not one of those.
 history_action() {
 	case $1 in
+		help)       show_help ;;
 		clear)      clear_history ;;
 		toggle)     toggle_capture ;;
 		backup)     backup_history ;;
@@ -760,18 +737,17 @@ menu_history() {
 	# first one instead, for the next delete to remove.
 	(( Row < ${#IDs[@]} )) || Row=$(( ${#IDs[@]} - 1 ))
 	key_args "${History_Actions[@]}"
-	# Primary (one line) first, then a blank line, then the settings and
-	# binds, each on one tab-separated line.
-	local primary settings
+	# Primary, then binds if shown, then the F1 line unless always.
+	local primary parts=() joined=
 	primary=$(primary_line)
-	settings=$(settings_message)
-	if [[ $primary ]]; then
-		message_args "$primary"$'\n\n'"$settings"$'\n\n'"$(bind_message "${History_Actions[@]}")"
-	elif [[ $settings ]]; then
-		message_args "$settings"$'\n\n'"$(bind_message "${History_Actions[@]}")"
-	else
-		message_args "$(bind_message "${History_Actions[@]}")"
-	fi
+	[[ $primary ]] && parts+=("$primary")
+	(( Always_Show_Help || Show_Help )) && parts+=("$(bind_message "${History_Actions[@]}")")
+	(( ! Always_Show_Help )) && parts+=("$(help_line)")
+	for part in "${parts[@]}"; do
+		[[ $joined ]] && joined+=$'\n\n'
+		joined+=$part
+	done
+	message_args "$joined"
 
 	output=$(print_rows "${Labels[@]}" |
 		rofi_menu -p "$Prompt_Prefix$History${Favourites_Only:+ ★}" -format 'i:s' -selected-row "${Row:-0}" \
@@ -832,7 +808,14 @@ menu_histories() {
 	Renamed=
 
 	key_args "${Histories_Actions[@]}"
-	message_args "$(bind_message "${Histories_Actions[@]}")"
+	# As in menu_history.
+	local joined=
+	(( Always_Show_Help || Show_Help )) && joined=$(bind_message "${Histories_Actions[@]}")
+	if (( ! Always_Show_Help )); then
+		[[ $joined ]] && joined+=$'\n\n'
+		joined+=$(help_line)
+	fi
+	message_args "$joined"
 	# As in menu_history.
 	(( Histories_Row < ${#names[@]} )) || Histories_Row=$(( ${#names[@]} - 1 ))
 
@@ -861,6 +844,7 @@ menu_histories() {
 	State=histories
 	(( index >= 0 )) && Histories_Row=$index # to reopen the menu there
 	case $action in
+		help)      show_help ;;
 		# These two need a row: typed text that matches none is no history.
 		delete)    (( index >= 0 )) && delete_history "$name" ;;
 		edit)      (( index >= 0 )) && rename_history "$name" ;;
@@ -915,11 +899,13 @@ usage() {
 	help_key "${Keys[backup]}" 'Back up the history as NAME_DATE'
 	help_key "${Keys[toggle]}" 'Pause/resume capture'
 	help_key "${Keys[clear]}" 'Clear the history'
+	help_key "${Keys[help]}" 'Show the key bindings'
 	printf '\nHistories menu\n'
 	help_key 'Return' 'Switch to the history, or create one named by the typed text'
 	help_key "${Keys[delete]}" 'Delete'
 	help_key "${Keys[edit]}" 'Rename'
 	help_key "${Keys[histories]}, Escape" 'Back to the history'
+	help_key "${Keys[help]}" 'Show the key bindings'
 	printf '\nSettings: %s\n' "$Config"
 }
 
@@ -965,6 +951,7 @@ esac
 # exit through it.
 Work=$(mktemp -d "$Tmp/$Script.XXXXXX") || exit
 Resume_Capture=
+Show_Help=
 cleanup() {
 	[[ $Resume_Capture ]] && saklasak resume
 	rm -rf -- "${Work:?}"
