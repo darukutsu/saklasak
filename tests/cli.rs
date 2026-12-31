@@ -203,7 +203,7 @@ fn help_and_version() {
     assert_eq!(env.ok(&["help"]), help);
     assert_eq!(
         env.ok(&["--version"]),
-        format!("saklasak {}\n", env!("CARGO_PKG_VERSION"))
+        format!("saklasak {}\n", env!("SAKLASAK_VERSION"))
     );
     assert!(env.fail(&["--bogus"]).contains("--bogus"));
     assert!(env.fail(&["bogus"]).contains("unknown command 'bogus'"));

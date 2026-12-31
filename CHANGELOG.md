@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [v0.8.1] - 2026-12-31
+
+### Added
+- `saklasak --version` also shows the commit when built from a git checkout
+  that is not the release, as `0.8.0 (v0.8.0-3-g1a2b3c4)`.
+
 ### Fixed
 - `rofi-saklasak`: with rofi's negation turned off, typing `--force` in the
   histories menu and pressing `Alt+D` deleted the active history,
@@ -588,7 +594,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   new database, opening retries while another process holds the lock, and
   write transactions start with `BEGIN IMMEDIATE`.
 
-[Unreleased]: https://github.com/yusufaktepe/saklasak/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/yusufaktepe/saklasak/compare/v0.8.1...HEAD
+[v0.8.1]: https://github.com/yusufaktepe/saklasak/compare/v0.8.0...v0.8.1
 [v0.8.0]: https://github.com/yusufaktepe/saklasak/compare/v0.7.1...v0.8.0
 [v0.7.1]: https://github.com/yusufaktepe/saklasak/compare/v0.7.0...v0.7.1
 [v0.7.0]: https://github.com/yusufaktepe/saklasak/compare/v0.6.0...v0.7.0
